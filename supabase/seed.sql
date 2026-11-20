@@ -1,7 +1,6 @@
 -- ==============================================================================
 -- Development Seed Data
--- Platform: University E-Learning LMS (PFEL)
--- Context: Master 2 IAA / Higher Education Curriculum
+-- Platform: University E-Learning LMS
 -- ==============================================================================
 
 -- 1. Seed Roles
@@ -14,52 +13,60 @@ ON CONFLICT (name) DO NOTHING;
 
 -- 2. Seed University & Structure
 INSERT INTO public.universities (id, name, code, grading_system) VALUES
-    ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Université des Sciences et de la Technologie Houari Boumediene', 'USTHB', '20_point')
+    ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Metropolitan University of Technology', 'MUT', '20_point')
 ON CONFLICT (code) DO NOTHING;
 
 INSERT INTO public.faculties (id, university_id, name, code) VALUES
-    ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Faculté d’Informatique', 'INFO')
+    ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'Faculty of Engineering & Technology', 'ENG')
 ON CONFLICT (university_id, code) DO NOTHING;
 
 INSERT INTO public.departments (id, faculty_id, name, code) VALUES
-    ('cccccccc-cccc-cccc-cccc-cccccccccccc', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'Département d’Intelligence Artificielle', 'DIA')
+    ('cccccccc-cccc-cccc-cccc-cccccccccccc', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'Department of Computer Science', 'CS')
 ON CONFLICT (faculty_id, code) DO NOTHING;
 
 INSERT INTO public.academic_programs (id, department_id, name, code, degree_type, duration_years, total_credits_required) VALUES
-    ('dddddddd-dddd-dddd-dddd-dddddddddddd', 'cccccccc-cccc-cccc-cccc-cccccccccccc', 'Master en Informatique', 'MINF', 'master', 2, 120)
+    ('dddddddd-dddd-dddd-dddd-dddddddddddd', 'cccccccc-cccc-cccc-cccc-cccccccccccc', 'Master in Computer Science', 'M-CS', 'master', 2, 120),
+    ('dddddddd-dddd-dddd-dddd-ddddddddddd2', 'cccccccc-cccc-cccc-cccc-cccccccccccc', 'Licence in Computer Science', 'L-CS', 'bachelor', 3, 180)
 ON CONFLICT (department_id, code) DO NOTHING;
 
 INSERT INTO public.specialties (id, academic_program_id, name, code) VALUES
-    ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', 'dddddddd-dddd-dddd-dddd-dddddddddddd', 'Intelligence Artificielle et Applications', 'M2-IAA')
+    ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', 'dddddddd-dddd-dddd-dddd-dddddddddddd', 'Artificial Intelligence & Data Systems', 'M-AI'),
+    ('eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee2', 'dddddddd-dddd-dddd-dddd-ddddddddddd2', 'Computer Science & Software Foundations', 'L-INFO')
 ON CONFLICT (academic_program_id, code) DO NOTHING;
 
 INSERT INTO public.academic_years (id, university_id, label, start_date, end_date, is_current) VALUES
-    ('ffffffff-ffff-ffff-ffff-ffffffffffff', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '2026-2027', '2026-09-15', '2027-06-30', true)
+    ('ffffffff-ffff-ffff-ffff-ffffffffffff', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '2025-2026', '2025-09-15', '2026-06-30', true)
 ON CONFLICT (university_id, label) DO NOTHING;
 
 INSERT INTO public.academic_levels (id, specialty_id, code, name, year_order) VALUES
-    ('10101010-1010-1010-1010-101010101010', 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', 'M2', 'Master 2ème Année', 2)
+    ('10101010-1010-1010-1010-101010101011', 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee2', 'L1', 'Licence 1ère Année', 1),
+    ('10101010-1010-1010-1010-101010101012', 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee2', 'L2', 'Licence 2ème Année', 2),
+    ('10101010-1010-1010-1010-101010101013', 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee2', 'L3', 'Licence 3ème Année', 3),
+    ('10101010-1010-1010-1010-101010101014', 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', 'M1', 'Master 1ère Année', 1),
+    ('10101010-1010-1010-1010-101010101015', 'eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee', 'M2', 'Master 2ème Année', 2)
 ON CONFLICT (specialty_id, code) DO NOTHING;
 
 INSERT INTO public.semesters (id, academic_level_id, code, name, required_credits, is_grades_published) VALUES
-    ('20202020-2020-2020-2020-202020202020', '10101010-1010-1010-1010-101010101010', 'S3', 'Semestre 3 (Enseignements)', 30, false),
-    ('30303030-3030-3030-3030-303030303030', '10101010-1010-1010-1010-101010101010', 'S4', 'Semestre 4 (Stage & PFE)', 30, false)
+    ('20202020-2020-2020-2020-202020202011', '10101010-1010-1010-1010-101010101013', 'S1', 'Semestre 1 (Automne)', 30, false),
+    ('20202020-2020-2020-2020-202020202012', '10101010-1010-1010-1010-101010101013', 'S2', 'Semestre 2 (Printemps)', 30, false),
+    ('20202020-2020-2020-2020-202020202013', '10101010-1010-1010-1010-101010101014', 'S1', 'Semestre 1 (Master Core)', 30, false),
+    ('20202020-2020-2020-2020-202020202014', '10101010-1010-1010-1010-101010101014', 'S2', 'Semestre 2 (Master Adv)', 30, false)
 ON CONFLICT (academic_level_id, code) DO NOTHING;
 
 -- 3. Seed Modules
 INSERT INTO public.modules (id, semester_id, department_id, name, code, credits, coefficient, passing_grade, is_compensable) VALUES
-    ('40404040-4040-4040-4040-404040404040', '20202020-2020-2020-2020-202020202020', 'cccccccc-cccc-cccc-cccc-cccccccccccc', 'Plateformes de Formation En Ligne (PFEL)', 'PFEL-501', 4.0, 2.0, 10.00, true),
-    ('50505050-5050-5050-5050-505050505050', '20202020-2020-2020-2020-202020202020', 'cccccccc-cccc-cccc-cccc-cccccccccccc', 'Apprentissage Profond & Vision', 'IAA-502', 6.0, 3.0, 10.00, true),
-    ('60606060-6060-6060-6060-606060606060', '20202020-2020-2020-2020-202020202020', 'cccccccc-cccc-cccc-cccc-cccccccccccc', 'Systèmes Distribués & Cloud Computing', 'SYS-503', 4.0, 2.0, 10.00, true)
+    ('40404040-4040-4040-4040-404040404040', '20202020-2020-2020-2020-202020202012', 'cccccccc-cccc-cccc-cccc-cccccccccccc', 'Database Management Systems', 'CS-302', 4.0, 2.0, 10.00, true),
+    ('50505050-5050-5050-5050-505050505050', '20202020-2020-2020-2020-202020202014', 'cccccccc-cccc-cccc-cccc-cccccccccccc', 'Distributed Cloud Architectures', 'CS-405', 4.0, 2.0, 10.00, true),
+    ('60606060-6060-6060-6060-606060606060', '20202020-2020-2020-2020-202020202011', 'cccccccc-cccc-cccc-cccc-cccccccccccc', 'Software Engineering & Architecture', 'SWE-201', 3.0, 1.5, 10.00, true)
 ON CONFLICT (code) DO NOTHING;
 
--- 4. Seed Active Registration Access Key
+-- 4. Seed Active Registration Access Key (System Bootstrap: created_by is NULL)
 INSERT INTO public.access_codes (
     id, code_hash, display_prefix, university_id, target_program_id, target_academic_year_id, assigned_role, max_uses, used_count, expires_at, status, created_by
 ) VALUES (
     '70707070-7070-7070-7070-707070707070',
-    encode(digest('REG-2026-M2IAA-9F8K-4A2D', 'sha256'), 'hex'),
-    'REG-2026-M2IAA-****',
+    encode(digest('REG-2026-CS-SPRING-KEY', 'sha256'), 'hex'),
+    'REG-2026-CS-****',
     'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
     'dddddddd-dddd-dddd-dddd-dddddddddddd',
     'ffffffff-ffff-ffff-ffff-ffffffffffff',
@@ -68,5 +75,5 @@ INSERT INTO public.access_codes (
     0,
     '2027-10-30 23:59:59Z',
     'active',
-    '33333333-3333-3333-3333-333333333333'
+    NULL
 ) ON CONFLICT (code_hash) DO NOTHING;

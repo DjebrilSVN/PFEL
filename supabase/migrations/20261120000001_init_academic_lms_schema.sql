@@ -223,7 +223,7 @@ CREATE TABLE IF NOT EXISTS public.access_codes (
     used_count INTEGER NOT NULL DEFAULT 0 CHECK (used_count <= max_uses),
     expires_at TIMESTAMPTZ NOT NULL,
     status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'exhausted', 'revoked', 'expired')),
-    created_by UUID NOT NULL REFERENCES public.profiles(id),
+    created_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -247,7 +247,7 @@ CREATE TABLE IF NOT EXISTS public.courses (
     slug TEXT NOT NULL UNIQUE,
     description TEXT,
     thumbnail_url TEXT,
-    lead_teacher_id UUID NOT NULL REFERENCES public.profiles(id),
+    lead_teacher_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
     status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'review', 'published', 'archived')),
     published_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -319,7 +319,7 @@ CREATE TABLE IF NOT EXISTS public.question_banks (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     module_id UUID NOT NULL REFERENCES public.modules(id) ON DELETE CASCADE,
     title TEXT NOT NULL,
-    created_by UUID NOT NULL REFERENCES public.profiles(id),
+    created_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -464,7 +464,7 @@ CREATE TABLE IF NOT EXISTS public.certificates (
     pdf_storage_path TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'issued' CHECK (status IN ('draft', 'approved', 'issued', 'revoked')),
     revocation_reason TEXT,
-    issued_by UUID NOT NULL REFERENCES public.profiles(id),
+    issued_by UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
@@ -475,7 +475,7 @@ CREATE TABLE IF NOT EXISTS public.certificates (
 CREATE TABLE IF NOT EXISTS public.announcements (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     university_id UUID NOT NULL REFERENCES public.universities(id) ON DELETE CASCADE,
-    author_id UUID NOT NULL REFERENCES public.profiles(id),
+    author_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
     scope TEXT NOT NULL CHECK (scope IN ('university', 'faculty', 'department', 'specialty', 'module', 'course')),
     target_entity_id UUID,
     title TEXT NOT NULL,
