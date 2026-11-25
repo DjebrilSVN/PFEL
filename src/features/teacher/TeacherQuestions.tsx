@@ -25,6 +25,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { useTeacher } from '@/features/teacher/TeacherContext';
+import { TeacherCourseSelector } from '@/features/teacher/TeacherCourseSelector';
 import { academicService } from '@/services/academicService';
 
 interface QuestionItem {
@@ -195,45 +196,13 @@ export const TeacherQuestions: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Top Multi-Course Switcher Strip */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              Question Bank Course:
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {courses.map((course) => {
-              const isSelected = course.id === activeCourseId;
-              const count = questionsList.filter((q) => q.courseId === course.id).length;
-              return (
-                <button
-                  key={course.id}
-                  onClick={() => setActiveCourseId(course.id)}
-                  className={`flex items-center space-x-2 px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${
-                    isSelected
-                      ? 'bg-amber-600 text-white font-bold shadow-sm'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-                  }`}
-                >
-                  <span>{course.code}</span>
-                  <span className="opacity-80 font-normal truncate max-w-[130px] hidden md:inline">
-                    &bull; {course.title}
-                  </span>
-                  <Badge
-                    variant={isSelected ? 'outline' : 'secondary'}
-                    className={`text-[10px] ml-1 px-1.5 py-0 h-4 ${isSelected ? 'border-white text-white' : ''}`}
-                  >
-                    {count} items
-                  </Badge>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+      <TeacherCourseSelector
+        label="Question Bank Course"
+        courses={courses}
+        activeCourseId={activeCourseId}
+        onSelectCourse={setActiveCourseId}
+        getBadge={(c) => `${questionsList.filter((q) => q.courseId === c.id).length} items`}
+      />
 
       {/* Page Header */}
       <div className="border-b pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -428,7 +397,7 @@ export const TeacherQuestions: React.FC = () => {
                   rows={3}
                   value={prompt}
                   onChange={(e) => setPrompt(e.target.value)}
-                  placeholder="e.g. In Hexagonal Architecture, which component is strictly forbidden from depending on infrastructure details?"
+                  placeholder="Enter question prompt..."
                   className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-xs shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                   required
                 />
@@ -496,7 +465,7 @@ export const TeacherQuestions: React.FC = () => {
                   type="text"
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  placeholder="e.g. Software Architecture & Design"
+                  placeholder="Topic or category"
                   className="text-xs h-9"
                 />
               </div>

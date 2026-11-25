@@ -122,6 +122,18 @@ export const AdminAcademicStructure: React.FC = () => {
   const [selectedDeptFilter, setSelectedDeptFilter] = useState<string>('ALL');
   const [degreeStageFilter, setDegreeStageFilter] = useState<'ALL' | 'licence' | 'master'>('ALL');
   const [teacherAssignSearch, setTeacherAssignSearch] = useState('');
+  const [delibConfig, setDelibConfig] = useState(() => academicService.getAnnualDeliberationConfig());
+  const [delibResults, setDelibResults] = useState<Array<{
+    studentId: string;
+    studentName: string;
+    fromYear: string;
+    toYear: string;
+    s1Avg: number;
+    s2Avg: number;
+    annualAvg: number;
+    passed: boolean;
+  }> | null>(null);
+  const [isRunningDelib, setIsRunningDelib] = useState(false);
 
   // Feedback states
   const [notification, setNotification] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
@@ -528,11 +540,10 @@ export const AdminAcademicStructure: React.FC = () => {
       {/* Floating Notification */}
       {notification && (
         <div
-          className={`p-3.5 rounded-xl border text-xs flex items-center justify-between ${
-            notification.type === 'success'
-              ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700/50 text-emerald-800 dark:text-emerald-200'
-              : 'bg-red-50 dark:bg-red-950/40 border-red-300 dark:border-red-700/50 text-red-800 dark:text-red-200'
-          }`}
+          className={`p-3.5 rounded-xl border text-xs flex items-center justify-between ${notification.type === 'success'
+            ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700/50 text-emerald-800 dark:text-emerald-200'
+            : 'bg-red-50 dark:bg-red-950/40 border-red-300 dark:border-red-700/50 text-red-800 dark:text-red-200'
+            }`}
         >
           <div className="flex items-center gap-2">
             {notification.type === 'success' ? (
@@ -603,11 +614,10 @@ export const AdminAcademicStructure: React.FC = () => {
       <div className="flex border-b border-slate-200 dark:border-slate-800 overflow-x-auto space-x-1 sm:space-x-2 text-xs font-semibold">
         <button
           onClick={() => setActiveTab('modules')}
-          className={`py-2.5 px-4 rounded-t-lg transition-colors flex items-center gap-1.5 whitespace-nowrap border-b-2 ${
-            activeTab === 'modules'
-              ? 'border-purple-600 text-purple-600 dark:text-purple-400 bg-purple-50/50 dark:bg-purple-950/20'
-              : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-          }`}
+          className={`py-2.5 px-4 rounded-t-lg transition-colors flex items-center gap-1.5 whitespace-nowrap border-b-2 ${activeTab === 'modules'
+            ? 'border-purple-600 text-purple-600 dark:text-purple-400 bg-purple-50/50 dark:bg-purple-950/20'
+            : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
         >
           <BookOpen className="h-4 w-4" />
           <span>Curricular Modules ({modules.length})</span>
@@ -615,11 +625,10 @@ export const AdminAcademicStructure: React.FC = () => {
 
         <button
           onClick={() => setActiveTab('departments')}
-          className={`py-2.5 px-4 rounded-t-lg transition-colors flex items-center gap-1.5 whitespace-nowrap border-b-2 ${
-            activeTab === 'departments'
-              ? 'border-purple-600 text-purple-600 dark:text-purple-400 bg-purple-50/50 dark:bg-purple-950/20'
-              : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-          }`}
+          className={`py-2.5 px-4 rounded-t-lg transition-colors flex items-center gap-1.5 whitespace-nowrap border-b-2 ${activeTab === 'departments'
+            ? 'border-purple-600 text-purple-600 dark:text-purple-400 bg-purple-50/50 dark:bg-purple-950/20'
+            : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
         >
           <Building className="h-4 w-4" />
           <span>Departments & Programs ({departments.length})</span>
@@ -627,11 +636,10 @@ export const AdminAcademicStructure: React.FC = () => {
 
         <button
           onClick={() => setActiveTab('teachers')}
-          className={`py-2.5 px-4 rounded-t-lg transition-colors flex items-center gap-1.5 whitespace-nowrap border-b-2 ${
-            activeTab === 'teachers'
-              ? 'border-purple-600 text-purple-600 dark:text-purple-400 bg-purple-50/50 dark:bg-purple-950/20'
-              : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-          }`}
+          className={`py-2.5 px-4 rounded-t-lg transition-colors flex items-center gap-1.5 whitespace-nowrap border-b-2 ${activeTab === 'teachers'
+            ? 'border-purple-600 text-purple-600 dark:text-purple-400 bg-purple-50/50 dark:bg-purple-950/20'
+            : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
         >
           <UserCheck className="h-4 w-4" />
           <span>Faculty Allocations ({teachers.length})</span>
@@ -639,11 +647,10 @@ export const AdminAcademicStructure: React.FC = () => {
 
         <button
           onClick={() => setActiveTab('enrollments')}
-          className={`py-2.5 px-4 rounded-t-lg transition-colors flex items-center gap-1.5 whitespace-nowrap border-b-2 ${
-            activeTab === 'enrollments'
-              ? 'border-purple-600 text-purple-600 dark:text-purple-400 bg-purple-50/50 dark:bg-purple-950/20'
-              : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-          }`}
+          className={`py-2.5 px-4 rounded-t-lg transition-colors flex items-center gap-1.5 whitespace-nowrap border-b-2 ${activeTab === 'enrollments'
+            ? 'border-purple-600 text-purple-600 dark:text-purple-400 bg-purple-50/50 dark:bg-purple-950/20'
+            : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
         >
           <GraduationCap className="h-4 w-4" />
           <span>Student Cohort Rosters ({enrollments.length})</span>
@@ -651,11 +658,10 @@ export const AdminAcademicStructure: React.FC = () => {
 
         <button
           onClick={() => setActiveTab('regulations')}
-          className={`py-2.5 px-4 rounded-t-lg transition-colors flex items-center gap-1.5 whitespace-nowrap border-b-2 ${
-            activeTab === 'regulations'
-              ? 'border-purple-600 text-purple-600 dark:text-purple-400 bg-purple-50/50 dark:bg-purple-950/20'
-              : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-          }`}
+          className={`py-2.5 px-4 rounded-t-lg transition-colors flex items-center gap-1.5 whitespace-nowrap border-b-2 ${activeTab === 'regulations'
+            ? 'border-purple-600 text-purple-600 dark:text-purple-400 bg-purple-50/50 dark:bg-purple-950/20'
+            : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+            }`}
         >
           <Shield className="h-4 w-4" />
           <span>LMD Regulations Matrix</span>
@@ -894,206 +900,204 @@ export const AdminAcademicStructure: React.FC = () => {
           .sort((a, b) => a.departmentName.localeCompare(b.departmentName) || a.degreeType.localeCompare(b.degreeType));
 
         return (
-        <div className="space-y-6">
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <div>
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                  Academic Departments &amp; Research Institutes ({filteredDepartments.length})
-                </h3>
-                <p className="text-xs text-slate-500">Click any department card to filter its degree programs below</p>
-              </div>
-              <Button
-                onClick={() => setIsDeptModalOpen(true)}
-                size="sm"
-                variant="outline"
-                className="gap-1.5 text-xs font-semibold"
-              >
-                <PlusCircle className="h-3.5 w-3.5 text-purple-600" />
-                <span>Add Department</span>
-              </Button>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filteredDepartments.map((d) => {
-                const isSelected = selectedDeptFilter.trim().toLowerCase() === d.name.trim().toLowerCase();
-                return (
-                <Card
-                  key={d.id}
-                  onClick={() => setSelectedDeptFilter(isSelected ? 'ALL' : d.name)}
-                  className={`cursor-pointer transition-all ${
-                    isSelected
-                      ? 'border-purple-500 ring-2 ring-purple-500/20 bg-purple-50/20 dark:bg-purple-950/20 shadow-sm'
-                      : 'border-slate-200 dark:border-slate-800 hover:border-purple-300 dark:hover:border-purple-700'
-                  }`}
-                >
-                  <CardHeader className="p-4 pb-2">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <Badge className="bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300 border-purple-200 text-xs font-mono shrink-0">
-                          {d.code}
-                        </Badge>
-                        <span className="text-xs text-slate-500 truncate">{d.facultyName}</span>
-                      </div>
-                      <Button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleDeleteDepartment(d.id, d.name);
-                        }}
-                        variant="ghost"
-                        size="icon"
-                        className="h-7 w-7 text-slate-400 hover:text-red-600 shrink-0"
-                        title="Delete Department"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
-                    <CardTitle className="text-sm font-bold text-slate-900 dark:text-white mt-2">
-                      {d.name}
-                    </CardTitle>
-                    <CardDescription className="text-xs text-slate-500 truncate">
-                      Head: <span className="font-semibold text-slate-700 dark:text-slate-300">{d.headOfDepartment}</span>
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="p-4 pt-2">
-                    <div className="grid grid-cols-3 gap-2 pt-3 border-t border-slate-100 dark:border-slate-800 text-center text-xs">
-                      <div className="bg-slate-50 dark:bg-slate-950 p-2 rounded-lg">
-                        <span className="block font-bold text-slate-900 dark:text-white">{d.programsCount}</span>
-                        <span className="text-[10px] text-slate-500">Programs</span>
-                      </div>
-                      <div className="bg-slate-50 dark:bg-slate-950 p-2 rounded-lg">
-                        <span className="block font-bold text-slate-900 dark:text-white">{d.modulesCount}</span>
-                        <span className="text-[10px] text-slate-500">Modules</span>
-                      </div>
-                      <div className="bg-slate-50 dark:bg-slate-950 p-2 rounded-lg">
-                        <span className="block font-bold text-slate-900 dark:text-white">{d.studentsCount}</span>
-                        <span className="text-[10px] text-slate-500">Students</span>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-                );
-              })}
-            </div>
-          </div>
-
-          <div>
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-              <div>
-                <div className="flex items-center gap-2 flex-wrap">
+          <div className="space-y-6">
+            <div>
+              <div className="flex items-center justify-between mb-3">
+                <div>
                   <h3 className="text-base font-bold text-slate-900 dark:text-white">
-                    Accredited Degree Programs &amp; Fields ({filteredPrograms.length})
+                    Academic Departments &amp; Research Institutes ({filteredDepartments.length})
                   </h3>
-                  {selectedDeptFilter !== 'ALL' && (
-                    <Badge variant="outline" className="text-[10px] border-purple-300 text-purple-700 bg-purple-50 dark:bg-purple-950/40 dark:text-purple-300 gap-1">
-                      <span>{selectedDeptFilter}</span>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedDeptFilter('ALL')}
-                        className="ml-1 hover:text-purple-950 font-bold"
-                        title="Clear department filter"
-                      >
-                        &times;
-                      </button>
-                    </Badge>
-                  )}
+                  <p className="text-xs text-slate-500">Click any department card to filter its degree programs below</p>
                 </div>
-                <p className="text-xs text-slate-500">Manage academic fields across Bachelor (L1–L3) and Master (M1–M2) cycles</p>
+                <Button
+                  onClick={() => setIsDeptModalOpen(true)}
+                  size="sm"
+                  variant="outline"
+                  className="gap-1.5 text-xs font-semibold"
+                >
+                  <PlusCircle className="h-3.5 w-3.5 text-purple-600" />
+                  <span>Add Department</span>
+                </Button>
               </div>
-              <Button
-                onClick={() => {
-                  const matchedDept = selectedDeptFilter !== 'ALL'
-                    ? departments.find((d) => d.name.trim().toLowerCase() === selectedDeptFilter.trim().toLowerCase())
-                    : departments[0];
-                  if (matchedDept) {
-                    setProgDeptId(matchedDept.id);
-                  }
-                  setIsProgModalOpen(true);
-                }}
-                size="sm"
-                className="bg-purple-600 hover:bg-purple-500 text-white gap-1.5 text-xs font-semibold shadow-sm shrink-0"
-              >
-                <PlusCircle className="h-3.5 w-3.5" />
-                <span>Add Field / Program</span>
-              </Button>
-            </div>
-
-            <Card className="border-slate-200 dark:border-slate-800 overflow-hidden">
-              <CardContent className="p-0">
-                <Table>
-                  <TableHeader>
-                    <TableRow className="bg-slate-50 dark:bg-slate-800/40 text-xs">
-                      <TableHead>Program Code</TableHead>
-                      <TableHead>Program / Field Name</TableHead>
-                      <TableHead>Department</TableHead>
-                      <TableHead className="text-center">Degree Stage</TableHead>
-                      <TableHead className="text-center">Duration</TableHead>
-                      <TableHead className="text-center">Total Credits</TableHead>
-                      <TableHead className="text-right">Actions</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filteredPrograms.length === 0 ? (
-                      <TableRow>
-                        <TableCell colSpan={7} className="text-center py-8 text-xs text-slate-400">
-                          No degree programs match the selected department or cycle filter.
-                        </TableCell>
-                      </TableRow>
-                    ) : (
-                      filteredPrograms.map((p) => (
-                      <TableRow key={p.id} className="text-xs hover:bg-slate-50/70 dark:hover:bg-slate-900/40">
-                        <TableCell className="font-mono font-bold text-purple-600">
-                          {p.code}
-                        </TableCell>
-                        <TableCell className="font-semibold text-slate-900 dark:text-white">
-                          {p.name}
-                        </TableCell>
-                        <TableCell>
-                          <button
-                            type="button"
-                            onClick={() => setSelectedDeptFilter(p.departmentName)}
-                            className="text-xs text-slate-600 dark:text-slate-300 hover:text-purple-600 underline-offset-2 hover:underline text-left"
-                          >
-                            {p.departmentName}
-                          </button>
-                        </TableCell>
-                        <TableCell className="text-center">
-                          <Badge
-                            variant="outline"
-                            className={`uppercase text-[10px] font-mono ${
-                              p.degreeType === 'master'
-                                ? 'bg-indigo-50 text-indigo-700 border-indigo-300 dark:bg-indigo-950 dark:text-indigo-300'
-                                : 'bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950 dark:text-emerald-300'
-                            }`}
-                          >
-                            {p.degreeType === 'licence' ? 'Licence (L1–L3)' : 'Master (M1–M2)'}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-center font-mono">
-                          {p.durationYears} Years
-                        </TableCell>
-                        <TableCell className="text-center font-mono font-bold text-slate-800 dark:text-slate-200">
-                          {p.totalCredits} ECTS
-                        </TableCell>
-                        <TableCell className="text-right">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {filteredDepartments.map((d) => {
+                  const isSelected = selectedDeptFilter.trim().toLowerCase() === d.name.trim().toLowerCase();
+                  return (
+                    <Card
+                      key={d.id}
+                      onClick={() => setSelectedDeptFilter(isSelected ? 'ALL' : d.name)}
+                      className={`cursor-pointer transition-all ${isSelected
+                        ? 'border-purple-500 ring-2 ring-purple-500/20 bg-purple-50/20 dark:bg-purple-950/20 shadow-sm'
+                        : 'border-slate-200 dark:border-slate-800 hover:border-purple-300 dark:hover:border-purple-700'
+                        }`}
+                    >
+                      <CardHeader className="p-4 pb-2">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <Badge className="bg-purple-100 dark:bg-purple-950 text-purple-700 dark:text-purple-300 border-purple-200 text-xs font-mono shrink-0">
+                              {d.code}
+                            </Badge>
+                            <span className="text-xs text-slate-500 truncate">{d.facultyName}</span>
+                          </div>
                           <Button
-                            onClick={() => handleDeleteProgram(p.id, p.name)}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleDeleteDepartment(d.id, d.name);
+                            }}
                             variant="ghost"
                             size="icon"
-                            className="h-7 w-7 text-slate-400 hover:text-red-600"
-                            title="Delete Program"
+                            className="h-7 w-7 text-slate-400 hover:text-red-600 shrink-0"
+                            title="Delete Department"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
-                        </TableCell>
-                      </TableRow>
-                      ))
+                        </div>
+                        <CardTitle className="text-sm font-bold text-slate-900 dark:text-white mt-2">
+                          {d.name}
+                        </CardTitle>
+                        <CardDescription className="text-xs text-slate-500 truncate">
+                          Head: <span className="font-semibold text-slate-700 dark:text-slate-300">{d.headOfDepartment}</span>
+                        </CardDescription>
+                      </CardHeader>
+                      <CardContent className="p-4 pt-2">
+                        <div className="grid grid-cols-3 gap-2 pt-3 border-t border-slate-100 dark:border-slate-800 text-center text-xs">
+                          <div className="bg-slate-50 dark:bg-slate-950 p-2 rounded-lg">
+                            <span className="block font-bold text-slate-900 dark:text-white">{d.programsCount}</span>
+                            <span className="text-[10px] text-slate-500">Programs</span>
+                          </div>
+                          <div className="bg-slate-50 dark:bg-slate-950 p-2 rounded-lg">
+                            <span className="block font-bold text-slate-900 dark:text-white">{d.modulesCount}</span>
+                            <span className="text-[10px] text-slate-500">Modules</span>
+                          </div>
+                          <div className="bg-slate-50 dark:bg-slate-950 p-2 rounded-lg">
+                            <span className="block font-bold text-slate-900 dark:text-white">{d.studentsCount}</span>
+                            <span className="text-[10px] text-slate-500">Students</span>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                      Accredited Degree Programs &amp; Fields ({filteredPrograms.length})
+                    </h3>
+                    {selectedDeptFilter !== 'ALL' && (
+                      <Badge variant="outline" className="text-[10px] border-purple-300 text-purple-700 bg-purple-50 dark:bg-purple-950/40 dark:text-purple-300 gap-1">
+                        <span>{selectedDeptFilter}</span>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedDeptFilter('ALL')}
+                          className="ml-1 hover:text-purple-950 font-bold"
+                          title="Clear department filter"
+                        >
+                          &times;
+                        </button>
+                      </Badge>
                     )}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
+                  </div>
+                  <p className="text-xs text-slate-500">Manage academic fields across Bachelor (L1–L3) and Master (M1–M2) cycles</p>
+                </div>
+                <Button
+                  onClick={() => {
+                    const matchedDept = selectedDeptFilter !== 'ALL'
+                      ? departments.find((d) => d.name.trim().toLowerCase() === selectedDeptFilter.trim().toLowerCase())
+                      : departments[0];
+                    if (matchedDept) {
+                      setProgDeptId(matchedDept.id);
+                    }
+                    setIsProgModalOpen(true);
+                  }}
+                  size="sm"
+                  className="bg-purple-600 hover:bg-purple-500 text-white gap-1.5 text-xs font-semibold shadow-sm shrink-0"
+                >
+                  <PlusCircle className="h-3.5 w-3.5" />
+                  <span>Add Field / Program</span>
+                </Button>
+              </div>
+
+              <Card className="border-slate-200 dark:border-slate-800 overflow-hidden">
+                <CardContent className="p-0">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-slate-50 dark:bg-slate-800/40 text-xs">
+                        <TableHead>Program Code</TableHead>
+                        <TableHead>Program / Field Name</TableHead>
+                        <TableHead>Department</TableHead>
+                        <TableHead className="text-center">Degree Stage</TableHead>
+                        <TableHead className="text-center">Duration</TableHead>
+                        <TableHead className="text-center">Total Credits</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {filteredPrograms.length === 0 ? (
+                        <TableRow>
+                          <TableCell colSpan={7} className="text-center py-8 text-xs text-slate-400">
+                            No degree programs match the selected department or cycle filter.
+                          </TableCell>
+                        </TableRow>
+                      ) : (
+                        filteredPrograms.map((p) => (
+                          <TableRow key={p.id} className="text-xs hover:bg-slate-50/70 dark:hover:bg-slate-900/40">
+                            <TableCell className="font-mono font-bold text-purple-600">
+                              {p.code}
+                            </TableCell>
+                            <TableCell className="font-semibold text-slate-900 dark:text-white">
+                              {p.name}
+                            </TableCell>
+                            <TableCell>
+                              <button
+                                type="button"
+                                onClick={() => setSelectedDeptFilter(p.departmentName)}
+                                className="text-xs text-slate-600 dark:text-slate-300 hover:text-purple-600 underline-offset-2 hover:underline text-left"
+                              >
+                                {p.departmentName}
+                              </button>
+                            </TableCell>
+                            <TableCell className="text-center">
+                              <Badge
+                                variant="outline"
+                                className={`uppercase text-[10px] font-mono ${p.degreeType === 'master'
+                                  ? 'bg-indigo-50 text-indigo-700 border-indigo-300 dark:bg-indigo-950 dark:text-indigo-300'
+                                  : 'bg-emerald-50 text-emerald-700 border-emerald-300 dark:bg-emerald-950 dark:text-emerald-300'
+                                  }`}
+                              >
+                                {p.degreeType === 'licence' ? 'Licence (L1–L3)' : 'Master (M1–M2)'}
+                              </Badge>
+                            </TableCell>
+                            <TableCell className="text-center font-mono">
+                              {p.durationYears} Years
+                            </TableCell>
+                            <TableCell className="text-center font-mono font-bold text-slate-800 dark:text-slate-200">
+                              {p.totalCredits} ECTS
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <Button
+                                onClick={() => handleDeleteProgram(p.id, p.name)}
+                                variant="ghost"
+                                size="icon"
+                                className="h-7 w-7 text-slate-400 hover:text-red-600"
+                                title="Delete Program"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                        ))
+                      )}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
+            </div>
           </div>
-        </div>
         );
       })()}
 
@@ -1112,98 +1116,97 @@ export const AdminAcademicStructure: React.FC = () => {
             (t.roleInModule || '').toLowerCase().includes(tq)
         );
         return (
-        <div className="space-y-4">
-          <Card className="border-slate-200 dark:border-slate-800">
-            <CardHeader className="p-4 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <CardTitle className="text-base text-slate-900 dark:text-white">
-                  Faculty Teaching Assignments &amp; Module Coordinators ({filteredTeachers.length})
-                </CardTitle>
-                <CardDescription className="text-xs text-slate-500">
-                  Official instructional allocations authorized for Spring Session 2026.
-                </CardDescription>
-              </div>
-              <div className="relative w-full sm:w-72">
-                <Search className="h-3.5 w-3.5 absolute left-3 top-2.5 text-slate-400" />
-                <Input
-                  value={teacherAssignSearch}
-                  onChange={(e) => setTeacherAssignSearch(e.target.value)}
-                  placeholder="Search instructor, staff ID, or module..."
-                  className="text-xs pl-9 h-8 bg-slate-50 dark:bg-slate-950"
-                />
-              </div>
-            </CardHeader>
-            <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow className="bg-slate-50 dark:bg-slate-800/40 text-xs">
-                    <TableHead>Instructor Name &amp; Staff ID</TableHead>
-                    <TableHead>Assigned Module</TableHead>
-                    <TableHead className="text-center">Teaching Role</TableHead>
-                    <TableHead className="text-center">Weekly Load</TableHead>
-                    <TableHead className="text-center">Academic Year</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredTeachers.length === 0 ? (
-                    <TableRow>
-                      <TableCell colSpan={6} className="text-center py-8 text-xs text-slate-400">
-                        No faculty assignments match your search.
-                      </TableCell>
+          <div className="space-y-4">
+            <Card className="border-slate-200 dark:border-slate-800">
+              <CardHeader className="p-4 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <CardTitle className="text-base text-slate-900 dark:text-white">
+                    Faculty Teaching Assignments &amp; Module Coordinators ({filteredTeachers.length})
+                  </CardTitle>
+                  <CardDescription className="text-xs text-slate-500">
+                    Official instructional allocations authorized for Spring Session 2026.
+                  </CardDescription>
+                </div>
+                <div className="relative w-full sm:w-72">
+                  <Search className="h-3.5 w-3.5 absolute left-3 top-2.5 text-slate-400" />
+                  <Input
+                    value={teacherAssignSearch}
+                    onChange={(e) => setTeacherAssignSearch(e.target.value)}
+                    placeholder="Search instructor, staff ID, or module..."
+                    className="text-xs pl-9 h-8 bg-slate-50 dark:bg-slate-950"
+                  />
+                </div>
+              </CardHeader>
+              <CardContent className="p-0">
+                <Table>
+                  <TableHeader>
+                    <TableRow className="bg-slate-50 dark:bg-slate-800/40 text-xs">
+                      <TableHead>Instructor Name &amp; Staff ID</TableHead>
+                      <TableHead>Assigned Module</TableHead>
+                      <TableHead className="text-center">Teaching Role</TableHead>
+                      <TableHead className="text-center">Weekly Load</TableHead>
+                      <TableHead className="text-center">Academic Year</TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
                     </TableRow>
-                  ) : (
-                    filteredTeachers.map((t) => (
-                    <TableRow key={t.id} className="text-xs hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
-                      <TableCell>
-                        <div className="font-bold text-slate-900 dark:text-white">{t.teacherName}</div>
-                        <div className="text-[10px] font-mono text-slate-500">{t.staffId}</div>
-                      </TableCell>
-                      <TableCell>
-                        <span className="font-mono font-bold text-blue-600 dark:text-blue-400 mr-2">
-                          {t.moduleCode}
-                        </span>
-                        <span className="text-slate-700 dark:text-slate-300 font-medium">
-                          {t.moduleTitle}
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-center">
-                        <Badge
-                          variant="outline"
-                          className={`text-[10px] uppercase font-mono ${
-                            t.roleInModule === 'coordinator'
-                              ? 'bg-amber-50 text-amber-700 border-amber-300'
-                              : 'bg-slate-50 text-slate-700'
-                          }`}
-                        >
-                          {t.roleInModule.replace('_', ' ')}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-center font-mono">
-                        {t.weeklyHours.toFixed(1)} hrs/wk
-                      </TableCell>
-                      <TableCell className="text-center font-mono text-slate-500">
-                        {t.academicYear}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Button
-                          onClick={() => handleDeleteTeacherAssignment(t.id, t.teacherName, t.moduleCode)}
-                          variant="ghost"
-                          size="icon"
-                          className="h-7 w-7 text-slate-400 hover:text-red-600"
-                          title="Remove Assignment"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                    ))
-                  )}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        </div>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredTeachers.length === 0 ? (
+                      <TableRow>
+                        <TableCell colSpan={6} className="text-center py-8 text-xs text-slate-400">
+                          No faculty assignments match your search.
+                        </TableCell>
+                      </TableRow>
+                    ) : (
+                      filteredTeachers.map((t) => (
+                        <TableRow key={t.id} className="text-xs hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
+                          <TableCell>
+                            <div className="font-bold text-slate-900 dark:text-white">{t.teacherName}</div>
+                            <div className="text-[10px] font-mono text-slate-500">{t.staffId}</div>
+                          </TableCell>
+                          <TableCell>
+                            <span className="font-mono font-bold text-blue-600 dark:text-blue-400 mr-2">
+                              {t.moduleCode}
+                            </span>
+                            <span className="text-slate-700 dark:text-slate-300 font-medium">
+                              {t.moduleTitle}
+                            </span>
+                          </TableCell>
+                          <TableCell className="text-center">
+                            <Badge
+                              variant="outline"
+                              className={`text-[10px] uppercase font-mono ${t.roleInModule === 'coordinator'
+                                ? 'bg-amber-50 text-amber-700 border-amber-300'
+                                : 'bg-slate-50 text-slate-700'
+                                }`}
+                            >
+                              {t.roleInModule.replace('_', ' ')}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-center font-mono">
+                            {t.weeklyHours.toFixed(1)} hrs/wk
+                          </TableCell>
+                          <TableCell className="text-center font-mono text-slate-500">
+                            {t.academicYear}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <Button
+                              onClick={() => handleDeleteTeacherAssignment(t.id, t.teacherName, t.moduleCode)}
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7 text-slate-400 hover:text-red-600"
+                              title="Remove Assignment"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))
+                    )}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </div>
         );
       })()}
 
@@ -1254,13 +1257,12 @@ export const AdminAcademicStructure: React.FC = () => {
                       </TableCell>
                       <TableCell className="text-center">
                         <Badge
-                          className={`text-[10px] uppercase font-mono ${
-                            e.status === 'enrolled'
-                              ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
-                              : e.status === 'completed'
+                          className={`text-[10px] uppercase font-mono ${e.status === 'enrolled'
+                            ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300'
+                            : e.status === 'completed'
                               ? 'bg-blue-100 text-blue-800'
                               : 'bg-amber-100 text-amber-800'
-                          }`}
+                            }`}
                         >
                           {e.status}
                         </Badge>
@@ -1381,6 +1383,124 @@ export const AdminAcademicStructure: React.FC = () => {
               </div>
             </CardContent>
           </Card>
+
+          {/* Annual Automatic Promotion & Fixed Deliberation Date */}
+          <Card className="border-slate-200 dark:border-slate-800">
+            <CardHeader className="p-4 border-b flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <CardTitle className="text-sm font-bold text-slate-900 dark:text-white">
+                  Annual Progression Scheduler (Both Semesters Avg &ge; 10.00)
+                </CardTitle>
+                <CardDescription className="text-xs text-slate-500">
+                  Automatically calculates (S1 + S2) / 2 on the fixed annual deliberation date and advances passing students to the next academic year.
+                </CardDescription>
+              </div>
+              <Button
+                size="sm"
+                disabled={isRunningDelib}
+                onClick={async () => {
+                  setIsRunningDelib(true);
+                  try {
+                    const res = await academicService.runAnnualPromotionDeliberation({ forceRun: true });
+                    setDelibResults(res.results);
+                    loadAllData();
+                  } finally {
+                    setIsRunningDelib(false);
+                  }
+                }}
+                className="bg-purple-600 hover:bg-purple-700 text-white text-xs gap-1.5 shrink-0"
+              >
+                <CheckCircle2 className="h-3.5 w-3.5" />
+                <span>{isRunningDelib ? 'Calculating...' : 'Run Annual Promotion Now'}</span>
+              </Button>
+            </CardHeader>
+            <CardContent className="p-4 space-y-4 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="font-semibold block mb-1">Deliberation Month</label>
+                  <select
+                    value={delibConfig.month}
+                    onChange={(e) => {
+                      const next = { ...delibConfig, month: Number(e.target.value) };
+                      setDelibConfig(next);
+                      academicService.setAnnualDeliberationConfig(next);
+                    }}
+                    className="w-full h-8 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2"
+                  >
+                    {[
+                      'January', 'February', 'March', 'April', 'May', 'June',
+                      'July', 'August', 'September', 'October', 'November', 'December',
+                    ].map((m, idx) => (
+                      <option key={m} value={idx + 1}>{m}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="font-semibold block mb-1">Day of Month</label>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={31}
+                    value={delibConfig.day}
+                    onChange={(e) => {
+                      const next = { ...delibConfig, day: Math.min(31, Math.max(1, Number(e.target.value) || 20)) };
+                      setDelibConfig(next);
+                      academicService.setAnnualDeliberationConfig(next);
+                    }}
+                    className="h-8 text-xs font-mono"
+                  />
+                </div>
+                <div className="flex items-end">
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant={delibConfig.autoRunEnabled ? 'default' : 'outline'}
+                    onClick={() => {
+                      const next = { ...delibConfig, autoRunEnabled: !delibConfig.autoRunEnabled };
+                      setDelibConfig(next);
+                      academicService.setAnnualDeliberationConfig(next);
+                    }}
+                    className={`w-full h-8 text-xs ${delibConfig.autoRunEnabled ? 'bg-emerald-600 hover:bg-emerald-700 text-white' : ''}`}
+                  >
+                    {delibConfig.autoRunEnabled ? 'Auto-Promote Enabled' : 'Auto-Promote Paused'}
+                  </Button>
+                </div>
+              </div>
+
+              {delibResults && (
+                <div className="border border-slate-200 dark:border-slate-800 rounded-lg overflow-hidden">
+                  <Table>
+                    <TableHeader>
+                      <TableRow className="bg-slate-50 dark:bg-slate-800/40 text-xs">
+                        <TableHead>Student</TableHead>
+                        <TableHead className="text-center">S1 Avg</TableHead>
+                        <TableHead className="text-center">S2 Avg</TableHead>
+                        <TableHead className="text-center">Annual Avg</TableHead>
+                        <TableHead className="text-center">Year Progression</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {delibResults.map((r) => (
+                        <TableRow key={r.studentId} className="text-xs">
+                          <TableCell className="font-semibold">{r.studentName}</TableCell>
+                          <TableCell className="text-center font-mono">{r.s1Avg.toFixed(2)}</TableCell>
+                          <TableCell className="text-center font-mono">{r.s2Avg.toFixed(2)}</TableCell>
+                          <TableCell className={`text-center font-mono font-bold ${r.passed ? 'text-emerald-600' : 'text-red-600'}`}>
+                            {r.annualAvg.toFixed(2)} / 20
+                          </TableCell>
+                          <TableCell className="text-center">
+                            <Badge variant="outline" className={`text-[10px] font-mono ${r.passed ? 'border-emerald-300 text-emerald-700 bg-emerald-50' : 'border-red-300 text-red-700 bg-red-50'}`}>
+                              {r.passed ? `${r.fromYear} → ${r.toYear} (Passed)` : `${r.fromYear} (Retained)`}
+                            </Badge>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
         </div>
       )}
 
@@ -1406,7 +1526,7 @@ export const AdminAcademicStructure: React.FC = () => {
                 </label>
                 <Input
                   type="text"
-                  placeholder="e.g. CS 305"
+                  placeholder="Module code"
                   value={modCode}
                   onChange={(e) => setModCode(e.target.value)}
                   className="h-8 text-xs font-mono"
@@ -1437,7 +1557,7 @@ export const AdminAcademicStructure: React.FC = () => {
               </label>
               <Input
                 type="text"
-                placeholder="e.g. Computer Networks & Protocols"
+                placeholder="Module title"
                 value={modName}
                 onChange={(e) => setModName(e.target.value)}
                 className="h-8 text-xs"
@@ -1541,7 +1661,7 @@ export const AdminAcademicStructure: React.FC = () => {
                 </label>
                 <Input
                   type="text"
-                  placeholder="e.g. Dr. Djebril Chennoufi"
+                  placeholder="Instructor full name"
                   value={modInstructor}
                   onChange={(e) => setModInstructor(e.target.value)}
                   className="h-8 text-xs"
@@ -1554,7 +1674,7 @@ export const AdminAcademicStructure: React.FC = () => {
                 </label>
                 <Input
                   type="text"
-                  placeholder="e.g. CS 302, SWE 201"
+                  placeholder="Prerequisite module codes"
                   value={modPrereqs}
                   onChange={(e) => setModPrereqs(e.target.value)}
                   className="h-8 text-xs font-mono"
@@ -1616,7 +1736,7 @@ export const AdminAcademicStructure: React.FC = () => {
                 type="text"
                 value={assignTeacherName}
                 onChange={(e) => setAssignTeacherName(e.target.value)}
-                placeholder="e.g. Dr. Djebril Chennoufi"
+                placeholder="Instructor full name"
                 className="h-8 text-xs"
                 required
               />
@@ -1630,7 +1750,7 @@ export const AdminAcademicStructure: React.FC = () => {
                 type="text"
                 value={assignStaffId}
                 onChange={(e) => setAssignStaffId(e.target.value)}
-                placeholder="FAC-ENG-CS-104"
+                placeholder="Staff ID"
                 className="h-8 text-xs font-mono"
                 required
               />
@@ -1726,7 +1846,7 @@ export const AdminAcademicStructure: React.FC = () => {
                 type="text"
                 value={enrStudentName}
                 onChange={(e) => setEnrStudentName(e.target.value)}
-                placeholder="e.g. Alex Morgan"
+                placeholder="Student full name"
                 className="h-8 text-xs"
                 required
               />
@@ -1741,7 +1861,7 @@ export const AdminAcademicStructure: React.FC = () => {
                   type="text"
                   value={enrMatriculation}
                   onChange={(e) => setEnrMatriculation(e.target.value)}
-                  placeholder="MUT-2026-CS-84920"
+                  placeholder="Matriculation ID"
                   className="h-8 text-xs font-mono"
                   required
                 />
@@ -1755,7 +1875,7 @@ export const AdminAcademicStructure: React.FC = () => {
                   type="email"
                   value={enrEmail}
                   onChange={(e) => setEnrEmail(e.target.value)}
-                  placeholder="alex.morgan@university.edu"
+                  placeholder="Student email"
                   className="h-8 text-xs"
                 />
               </div>
@@ -1850,7 +1970,7 @@ export const AdminAcademicStructure: React.FC = () => {
                 type="text"
                 value={deptName}
                 onChange={(e) => setDeptName(e.target.value)}
-                placeholder="e.g. Department of Cyber Security"
+                placeholder="Department name"
                 className="h-8 text-xs"
                 required
               />
@@ -1865,7 +1985,7 @@ export const AdminAcademicStructure: React.FC = () => {
                   type="text"
                   value={deptCode}
                   onChange={(e) => setDeptCode(e.target.value)}
-                  placeholder="e.g. SEC"
+                  placeholder="Department code"
                   className="h-8 text-xs font-mono"
                   required
                 />
@@ -1892,7 +2012,7 @@ export const AdminAcademicStructure: React.FC = () => {
                 type="text"
                 value={deptHOD}
                 onChange={(e) => setDeptHOD(e.target.value)}
-                placeholder="e.g. Dr. Djebril Chennoufi"
+                placeholder="Instructor full name"
                 className="h-8 text-xs"
               />
             </div>
@@ -1938,7 +2058,7 @@ export const AdminAcademicStructure: React.FC = () => {
                 type="text"
                 value={progName}
                 onChange={(e) => setProgName(e.target.value)}
-                placeholder="e.g. Licence in Artificial Intelligence & Data"
+                placeholder="Program title"
                 className="h-8 text-xs"
                 required
               />
@@ -1953,7 +2073,7 @@ export const AdminAcademicStructure: React.FC = () => {
                   type="text"
                   value={progCode}
                   onChange={(e) => setProgCode(e.target.value)}
-                  placeholder="e.g. L-IA"
+                  placeholder="Program code"
                   className="h-8 text-xs font-mono"
                   required
                 />

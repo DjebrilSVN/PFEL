@@ -64,7 +64,6 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
       title: 'Academic Governance',
       items: [
         { label: 'Academic Structure', path: '/admin/academic', icon: Layers },
-        { label: 'University Gradebook', path: '/admin/grades-board', icon: Award },
       ],
     },
     {
@@ -114,7 +113,7 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">
-                  Metropolitan University of Technology &bull; LMD Suite
+                  AADL University &bull; LMD Suite
                 </p>
               </div>
             </Link>
@@ -180,10 +179,6 @@ export const AdminLayout: React.FC<AdminLayoutProps> = ({ children }) => {
                     <User className="mr-2 h-4 w-4 text-purple-600" />
                     <span>My Profile & Security</span>
                   </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => openAuthModal('login')} className="cursor-pointer text-xs">
-                  <LogIn className="mr-2 h-4 w-4 text-purple-500" />
-                  <span>Switch Account / Sign In</span>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={() => signOut()} className="text-destructive cursor-pointer text-xs">

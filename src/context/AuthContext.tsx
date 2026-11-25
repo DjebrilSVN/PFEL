@@ -257,6 +257,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         meta.student_id_number ||
         (customRole === 'admin' ? 'ADMIN' : customRole === 'teacher' ? 'FAC-ENG-101' : 'MUT-2026-CS-84920');
 
+      const rawLevel = meta.level || 'L3 • S2';
+      const promotedOverride =
+        customRole === 'student'
+          ? academicService.getStudentPromotedLevelOverride(supabaseUser.id, email)
+          : null;
+
       const newProfile: UserProfile = {
         id: supabaseUser.id,
         email,
@@ -271,7 +277,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         studentIdNumber: profileRow?.student_id_number || meta.student_id_number || derivedStudentId,
         department: meta.department || profileRow?.department || 'Department of Computer Science',
         program: meta.program || profileRow?.program || 'Licence in Computer Science',
-        level: meta.level || 'L3 • S2',
+        level: promotedOverride || rawLevel,
         phone: profileRow?.phone || meta.phone || '+213 (0) 555-0192',
       };
 
@@ -293,6 +299,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           program: newProfile.program,
           level: newProfile.level,
         });
+        void academicService.runAnnualPromotionDeliberation({ forceRun: false });
       } else if (customRole === 'teacher') {
         academicService.syncTeacherNameAcrossCourses(newProfile.id, newProfile.fullName, newProfile.email);
         academicService.registerTeacherInDirectory({

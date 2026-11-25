@@ -128,122 +128,101 @@ export interface ProgramRecord {
 // -------------------------------------------------------------
 // Initial Data Sets
 // -------------------------------------------------------------
-export const INITIAL_MODULES: ModuleRecord[] = [
-  {
-    id: '40404040-4040-4040-4040-404040404040',
-    departmentId: 'dept-cs',
-    departmentName: 'Department of Computer Science',
-    name: 'Database Management Systems',
-    code: 'CS-302',
-    level: 'L3',
-    semester: 'S2',
-    credits: 4.0,
-    coefficient: 2.0,
-    passingGrade: 10.0,
-    isCompensable: true,
-    hasEliminationMark: true,
-    eliminationMark: 5.0,
-    degreeStage: 'licence',
-    yearLevel: 'L3',
-    leadInstructor: 'Dr. Djebril Chennoufi',
-    leadTeacherName: 'Dr. Djebril Chennoufi',
-    prerequisiteCodes: [],
-    enrolledStudentsCount: 3,
-  },
-  {
-    id: '50505050-5050-5050-5050-505050505050',
-    departmentId: 'dept-cs',
-    departmentName: 'Department of Computer Science',
-    name: 'Distributed Cloud Architectures',
-    code: 'CS-405',
-    level: 'M1',
-    semester: 'S2',
-    credits: 4.0,
-    coefficient: 2.0,
-    passingGrade: 10.0,
-    isCompensable: true,
-    hasEliminationMark: true,
-    eliminationMark: 5.0,
-    degreeStage: 'master',
-    yearLevel: 'M1',
-    leadInstructor: 'Dr. Djebril Chennoufi',
-    leadTeacherName: 'Dr. Djebril Chennoufi',
-    prerequisiteCodes: ['CS-302'],
-    enrolledStudentsCount: 3,
-  },
-  {
-    id: '60606060-6060-6060-6060-606060606060',
-    departmentId: 'dept-cs',
-    departmentName: 'Department of Computer Science',
-    name: 'Software Engineering & Architecture',
-    code: 'SWE-201',
-    level: 'L3',
-    semester: 'S1',
-    credits: 3.0,
-    coefficient: 1.5,
-    passingGrade: 10.0,
-    isCompensable: true,
-    hasEliminationMark: true,
-    eliminationMark: 5.0,
-    degreeStage: 'licence',
-    yearLevel: 'L3',
-    leadInstructor: 'Dr. Djebril Chennoufi',
-    leadTeacherName: 'Dr. Djebril Chennoufi',
-    prerequisiteCodes: [],
-    enrolledStudentsCount: 3,
-  },
+export const LICENCE_MASTER_MODULE_SEEDS: Array<{
+  id: string;
+  code: string;
+  name: string;
+  level: AcademicYear;
+  semester: AcademicSemester;
+  credits: number;
+  coefficient: number;
+  degreeStage: 'licence' | 'master';
+  ownerEmail: string;
+  ownerName: string;
+  ownerId: string;
+  color: string;
+  requiresKey?: boolean;
+}> = [
+  // Mohmoud Zennaki — Licence L1 S1
+  { id: 'inf111', code: 'INF-111', name: 'Algorithms & Programming I', level: 'L1', semester: 'S1', credits: 4.0, coefficient: 2.0, degreeStage: 'licence', ownerEmail: 'djebrilchennoufi2005@gmail.com', ownerName: 'Mohmoud Zennaki', ownerId: '0f595f41-ae26-4927-9c52-47f30787d966', color: 'from-blue-600 to-indigo-700' },
+  { id: 'inf112', code: 'INF-112', name: 'Computer Architecture & Logic', level: 'L1', semester: 'S1', credits: 4.0, coefficient: 2.0, degreeStage: 'licence', ownerEmail: 'djebrilchennoufi2005@gmail.com', ownerName: 'Mohmoud Zennaki', ownerId: '0f595f41-ae26-4927-9c52-47f30787d966', color: 'from-sky-600 to-cyan-700' },
+  { id: 'inf113', code: 'INF-113', name: 'Discrete Mathematics I', level: 'L1', semester: 'S1', credits: 3.0, coefficient: 1.5, degreeStage: 'licence', ownerEmail: 'djebrilchennoufi2005@gmail.com', ownerName: 'Mohmoud Zennaki', ownerId: '0f595f41-ae26-4927-9c52-47f30787d966', color: 'from-indigo-600 to-blue-700' },
+  // Mohmoud Zennaki — Licence L1 S2
+  { id: 'inf121', code: 'INF-121', name: 'Algorithms & Programming II', level: 'L1', semester: 'S2', credits: 4.0, coefficient: 2.0, degreeStage: 'licence', ownerEmail: 'djebrilchennoufi2005@gmail.com', ownerName: 'Mohmoud Zennaki', ownerId: '0f595f41-ae26-4927-9c52-47f30787d966', color: 'from-blue-600 to-indigo-700' },
+  { id: 'inf122', code: 'INF-122', name: 'Operating Systems Fundamentals', level: 'L1', semester: 'S2', credits: 4.0, coefficient: 2.0, degreeStage: 'licence', ownerEmail: 'djebrilchennoufi2005@gmail.com', ownerName: 'Mohmoud Zennaki', ownerId: '0f595f41-ae26-4927-9c52-47f30787d966', color: 'from-cyan-600 to-blue-700' },
+  { id: 'inf123', code: 'INF-123', name: 'Linear Algebra & Analysis', level: 'L1', semester: 'S2', credits: 3.0, coefficient: 1.5, degreeStage: 'licence', ownerEmail: 'djebrilchennoufi2005@gmail.com', ownerName: 'Mohmoud Zennaki', ownerId: '0f595f41-ae26-4927-9c52-47f30787d966', color: 'from-sky-600 to-indigo-700' },
+  // Mohmoud Zennaki — Licence L2 S1
+  { id: 'inf211', code: 'INF-211', name: 'Object-Oriented Programming', level: 'L2', semester: 'S1', credits: 4.0, coefficient: 2.0, degreeStage: 'licence', ownerEmail: 'djebrilchennoufi2005@gmail.com', ownerName: 'Mohmoud Zennaki', ownerId: '0f595f41-ae26-4927-9c52-47f30787d966', color: 'from-blue-600 to-indigo-700' },
+  { id: 'inf212', code: 'INF-212', name: 'Computer Networks Basics', level: 'L2', semester: 'S1', credits: 4.0, coefficient: 2.0, degreeStage: 'licence', ownerEmail: 'djebrilchennoufi2005@gmail.com', ownerName: 'Mohmoud Zennaki', ownerId: '0f595f41-ae26-4927-9c52-47f30787d966', color: 'from-sky-600 to-cyan-700' },
+  { id: 'inf213', code: 'INF-213', name: 'Information Systems Modeling', level: 'L2', semester: 'S1', credits: 3.0, coefficient: 1.5, degreeStage: 'licence', ownerEmail: 'djebrilchennoufi2005@gmail.com', ownerName: 'Mohmoud Zennaki', ownerId: '0f595f41-ae26-4927-9c52-47f30787d966', color: 'from-indigo-600 to-blue-700' },
+  // Mohmoud Zennaki — Licence L2 S2
+  { id: 'inf221', code: 'INF-221', name: 'Web Application Development', level: 'L2', semester: 'S2', credits: 4.0, coefficient: 2.0, degreeStage: 'licence', ownerEmail: 'djebrilchennoufi2005@gmail.com', ownerName: 'Mohmoud Zennaki', ownerId: '0f595f41-ae26-4927-9c52-47f30787d966', color: 'from-blue-600 to-indigo-700' },
+  { id: 'inf222', code: 'INF-222', name: 'Theory of Computation', level: 'L2', semester: 'S2', credits: 4.0, coefficient: 2.0, degreeStage: 'licence', ownerEmail: 'djebrilchennoufi2005@gmail.com', ownerName: 'Mohmoud Zennaki', ownerId: '0f595f41-ae26-4927-9c52-47f30787d966', color: 'from-cyan-600 to-blue-700' },
+  { id: 'inf223', code: 'INF-223', name: 'Probability & Statistics', level: 'L2', semester: 'S2', credits: 3.0, coefficient: 1.5, degreeStage: 'licence', ownerEmail: 'djebrilchennoufi2005@gmail.com', ownerName: 'Mohmoud Zennaki', ownerId: '0f595f41-ae26-4927-9c52-47f30787d966', color: 'from-sky-600 to-indigo-700' },
+  // Mohmoud Zennaki — Licence L3 S1
+  { id: 'swe201', code: 'SWE-201', name: 'Software Engineering & Architecture', level: 'L3', semester: 'S1', credits: 3.0, coefficient: 1.5, degreeStage: 'licence', ownerEmail: 'djebrilchennoufi2005@gmail.com', ownerName: 'Mohmoud Zennaki', ownerId: '0f595f41-ae26-4927-9c52-47f30787d966', color: 'from-sky-600 to-cyan-700' },
+  { id: 'inf311', code: 'INF-311', name: 'Operating Systems & Concurrency', level: 'L3', semester: 'S1', credits: 4.0, coefficient: 2.0, degreeStage: 'licence', ownerEmail: 'djebrilchennoufi2005@gmail.com', ownerName: 'Mohmoud Zennaki', ownerId: '0f595f41-ae26-4927-9c52-47f30787d966', color: 'from-blue-600 to-indigo-700' },
+  { id: 'inf312', code: 'INF-312', name: 'Compilers & Formal Languages', level: 'L3', semester: 'S1', credits: 4.0, coefficient: 2.0, degreeStage: 'licence', ownerEmail: 'djebrilchennoufi2005@gmail.com', ownerName: 'Mohmoud Zennaki', ownerId: '0f595f41-ae26-4927-9c52-47f30787d966', color: 'from-indigo-600 to-blue-700' },
+  // Mohmoud Zennaki — Licence L3 S2
+  { id: 'cs302', code: 'CS-302', name: 'Database Management Systems', level: 'L3', semester: 'S2', credits: 4.0, coefficient: 2.0, degreeStage: 'licence', ownerEmail: 'djebrilchennoufi2005@gmail.com', ownerName: 'Mohmoud Zennaki', ownerId: '0f595f41-ae26-4927-9c52-47f30787d966', color: 'from-blue-600 to-indigo-700' },
+  { id: 'inf321', code: 'INF-321', name: 'Artificial Intelligence Foundations', level: 'L3', semester: 'S2', credits: 4.0, coefficient: 2.0, degreeStage: 'licence', ownerEmail: 'djebrilchennoufi2005@gmail.com', ownerName: 'Mohmoud Zennaki', ownerId: '0f595f41-ae26-4927-9c52-47f30787d966', color: 'from-cyan-600 to-blue-700' },
+  { id: 'inf322', code: 'INF-322', name: 'Mobile & Distributed Systems', level: 'L3', semester: 'S2', credits: 3.0, coefficient: 1.5, degreeStage: 'licence', ownerEmail: 'djebrilchennoufi2005@gmail.com', ownerName: 'Mohmoud Zennaki', ownerId: '0f595f41-ae26-4927-9c52-47f30787d966', color: 'from-sky-600 to-indigo-700' },
+  // Dr. Bendahman Abdrahman — Master M1 S1
+  { id: 'mcs411', code: 'MCS-411', name: 'Advanced Algorithms & Complexity', level: 'M1', semester: 'S1', credits: 4.0, coefficient: 2.0, degreeStage: 'master', ownerEmail: 'djebrilcoursera@gmail.com', ownerName: 'Bendahman Abdrahman', ownerId: 'bendahman-master', color: 'from-indigo-600 to-purple-700' },
+  { id: 'mcs412', code: 'MCS-412', name: 'Machine Learning & Pattern Recognition', level: 'M1', semester: 'S1', credits: 4.0, coefficient: 2.0, degreeStage: 'master', ownerEmail: 'djebrilcoursera@gmail.com', ownerName: 'Bendahman Abdrahman', ownerId: 'bendahman-master', color: 'from-purple-600 to-indigo-700' },
+  { id: 'mcs413', code: 'MCS-413', name: 'Advanced Database Architectures', level: 'M1', semester: 'S1', credits: 4.0, coefficient: 2.0, degreeStage: 'master', ownerEmail: 'djebrilcoursera@gmail.com', ownerName: 'Bendahman Abdrahman', ownerId: 'bendahman-master', color: 'from-violet-600 to-purple-700' },
+  // Dr. Bendahman Abdrahman — Master M1 S2
+  { id: 'cs405', code: 'CS-405', name: 'Distributed Cloud Architectures', level: 'M1', semester: 'S2', credits: 4.0, coefficient: 2.0, degreeStage: 'master', ownerEmail: 'djebrilcoursera@gmail.com', ownerName: 'Bendahman Abdrahman', ownerId: 'bendahman-master', color: 'from-indigo-600 to-purple-700', requiresKey: true },
+  { id: 'mcs421', code: 'MCS-421', name: 'Deep Learning & Neural Networks', level: 'M1', semester: 'S2', credits: 4.0, coefficient: 2.0, degreeStage: 'master', ownerEmail: 'djebrilcoursera@gmail.com', ownerName: 'Bendahman Abdrahman', ownerId: 'bendahman-master', color: 'from-purple-600 to-fuchsia-700' },
+  { id: 'mcs422', code: 'MCS-422', name: 'Network & Cloud Security', level: 'M1', semester: 'S2', credits: 4.0, coefficient: 2.0, degreeStage: 'master', ownerEmail: 'djebrilcoursera@gmail.com', ownerName: 'Bendahman Abdrahman', ownerId: 'bendahman-master', color: 'from-violet-600 to-indigo-700' },
+  // Dr. Bendahman Abdrahman — Master M2 S1
+  { id: 'mcs511', code: 'MCS-511', name: 'Big Data & Stream Processing', level: 'M2', semester: 'S1', credits: 4.0, coefficient: 2.0, degreeStage: 'master', ownerEmail: 'djebrilcoursera@gmail.com', ownerName: 'Bendahman Abdrahman', ownerId: 'bendahman-master', color: 'from-indigo-600 to-purple-700' },
+  { id: 'mcs512', code: 'MCS-512', name: 'Natural Language Processing', level: 'M2', semester: 'S1', credits: 4.0, coefficient: 2.0, degreeStage: 'master', ownerEmail: 'djebrilcoursera@gmail.com', ownerName: 'Bendahman Abdrahman', ownerId: 'bendahman-master', color: 'from-purple-600 to-indigo-700' },
+  { id: 'mcs513', code: 'MCS-513', name: 'Research Methodology & Ethics', level: 'M2', semester: 'S1', credits: 3.0, coefficient: 1.5, degreeStage: 'master', ownerEmail: 'djebrilcoursera@gmail.com', ownerName: 'Bendahman Abdrahman', ownerId: 'bendahman-master', color: 'from-violet-600 to-purple-700' },
+  // Dr. Bendahman Abdrahman — Master M2 S2
+  { id: 'mcs521', code: 'MCS-521', name: 'Enterprise Microservices Engineering', level: 'M2', semester: 'S2', credits: 4.0, coefficient: 2.0, degreeStage: 'master', ownerEmail: 'djebrilcoursera@gmail.com', ownerName: 'Bendahman Abdrahman', ownerId: 'bendahman-master', color: 'from-indigo-600 to-purple-700' },
+  { id: 'mcs522', code: 'MCS-522', name: 'Master Seminar & Scientific Writing', level: 'M2', semester: 'S2', credits: 3.0, coefficient: 1.5, degreeStage: 'master', ownerEmail: 'djebrilcoursera@gmail.com', ownerName: 'Bendahman Abdrahman', ownerId: 'bendahman-master', color: 'from-purple-600 to-fuchsia-700' },
+  { id: 'mcs523', code: 'MCS-523', name: 'Master Thesis & Graduation Project', level: 'M2', semester: 'S2', credits: 6.0, coefficient: 3.0, degreeStage: 'master', ownerEmail: 'djebrilcoursera@gmail.com', ownerName: 'Bendahman Abdrahman', ownerId: 'bendahman-master', color: 'from-violet-600 to-indigo-700' },
 ];
 
-export const INITIAL_TEACHER_ASSIGNMENTS: TeacherAssignmentRecord[] = [
-  {
-    id: 'ta-1',
-    teacherId: '0f595f41-ae26-4927-9c52-47f30787d966',
-    teacherName: 'Dr. Djebril Chennoufi',
-    staffId: 'FAC-ENG-CS-104',
-    moduleId: '40404040-4040-4040-4040-404040404040',
-    moduleCode: 'CS-302',
-    moduleTitle: 'Database Management Systems',
-    moduleName: 'Database Management Systems',
-    roleInModule: 'coordinator',
-    role: 'coordinator',
-    academicYear: '2025-2026',
-    weeklyHours: 4.5,
-    department: 'Department of Computer Science',
-    assignedAt: '2025-09-15T09:00:00Z',
-  },
-  {
-    id: 'ta-2',
-    teacherId: '0f595f41-ae26-4927-9c52-47f30787d966',
-    teacherName: 'Dr. Djebril Chennoufi',
-    staffId: 'FAC-ENG-CS-104',
-    moduleId: '50505050-5050-5050-5050-505050505050',
-    moduleCode: 'CS-405',
-    moduleTitle: 'Distributed Cloud Architectures',
-    moduleName: 'Distributed Cloud Architectures',
-    roleInModule: 'coordinator',
-    role: 'coordinator',
-    academicYear: '2025-2026',
-    weeklyHours: 4.5,
-    department: 'Department of Computer Science',
-    assignedAt: '2025-09-15T09:00:00Z',
-  },
-  {
-    id: 'ta-3',
-    teacherId: '0f595f41-ae26-4927-9c52-47f30787d966',
-    teacherName: 'Dr. Djebril Chennoufi',
-    staffId: 'FAC-ENG-CS-104',
-    moduleId: '60606060-6060-6060-6060-606060606060',
-    moduleCode: 'SWE-201',
-    moduleTitle: 'Software Engineering & Architecture',
-    moduleName: 'Software Engineering & Architecture',
-    roleInModule: 'coordinator',
-    role: 'coordinator',
-    academicYear: '2025-2026',
-    weeklyHours: 4.5,
-    department: 'Department of Computer Science',
-    assignedAt: '2025-09-15T09:00:00Z',
-  },
-];
+export const INITIAL_MODULES: ModuleRecord[] = LICENCE_MASTER_MODULE_SEEDS.map((m) => ({
+  id: m.id === 'cs302' ? '40404040-4040-4040-4040-404040404040' : m.id === 'cs405' ? '50505050-5050-5050-5050-505050505050' : m.id === 'swe201' ? '60606060-6060-6060-6060-606060606060' : `mod-${m.id}`,
+  departmentId: 'dept-cs',
+  departmentName: 'Department of Computer Science',
+  name: m.name,
+  code: m.code,
+  level: m.level,
+  semester: m.semester,
+  credits: m.credits,
+  coefficient: m.coefficient,
+  passingGrade: 10.0,
+  isCompensable: true,
+  hasEliminationMark: true,
+  eliminationMark: 5.0,
+  degreeStage: m.degreeStage,
+  yearLevel: m.level,
+  leadInstructor: m.ownerName,
+  leadTeacherName: m.ownerName,
+  prerequisiteCodes: [],
+  enrolledStudentsCount: 0,
+}));
+
+export const INITIAL_TEACHER_ASSIGNMENTS: TeacherAssignmentRecord[] = LICENCE_MASTER_MODULE_SEEDS.map((m, idx) => ({
+  id: `ta-${idx + 1}`,
+  teacherId: m.ownerId,
+  teacherName: m.ownerName,
+  staffId: m.degreeStage === 'master' ? 'FAC-ENG-CS-204' : 'FAC-ENG-CS-104',
+  moduleId: m.id === 'cs302' ? '40404040-4040-4040-4040-404040404040' : m.id === 'cs405' ? '50505050-5050-5050-5050-505050505050' : m.id === 'swe201' ? '60606060-6060-6060-6060-606060606060' : `mod-${m.id}`,
+  moduleCode: m.code,
+  moduleTitle: m.name,
+  moduleName: m.name,
+  roleInModule: 'coordinator',
+  role: 'coordinator',
+  academicYear: '2025-2026',
+  weeklyHours: 4.5,
+  department: 'Department of Computer Science',
+  assignedAt: '2025-09-15T09:00:00Z',
+}));
 
 export const INITIAL_STUDENT_ENROLLMENTS: StudentEnrollmentRecord[] = [
   {
@@ -413,7 +392,8 @@ export const FALLBACK_DEPARTMENTS: DepartmentItem[] = [
 
 // Local storage persistence keys - clean v16
 const STORAGE_MODULES_KEY = 'pfel_academic_modules_v16_real';
-const STORAGE_TEACHERS_KEY = 'pfel_teacher_assignments_v16_real';
+const STORAGE_TEACHERS_KEY = 'pfel_teacher_assignments_v17_lmd';
+const STORAGE_DELETED_TEACHERS_KEY = 'pfel_teacher_assignments_deleted_v1';
 const STORAGE_ENROLLMENTS_KEY = 'pfel_student_enrollments_v16_purified';
 const STORAGE_DEPTS_KEY = 'pfel_departments_v16_real';
 const STORAGE_PROGRAMS_KEY = 'pfel_programs_v16_real';
@@ -442,19 +422,23 @@ export const academicService = {
         if (data && data.length > 0) {
           const dbMapped: ModuleRecord[] = data.map((m: any) => {
             const courseRow = Array.isArray(m.courses) ? m.courses[0] : m.courses;
+            const cleanCode = (m.code || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            const seed = LICENCE_MASTER_MODULE_SEEDS.find((s) => s.id === cleanCode);
             const resolvedTeacher =
               courseRow?.lead_teacher?.full_name ||
+              seed?.ownerName ||
               'Mohmoud Zennaki';
-            const cleanCode = (m.code || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-            const isMaster = m.code?.startsWith('CS-4') || m.code?.includes('405');
+            const isMaster = seed ? seed.degreeStage === 'master' : (m.code?.startsWith('CS-4') || m.code?.includes('405') || m.code?.startsWith('MCS'));
+            const level = (seed?.level || (isMaster ? 'M1' : 'L3')) as AcademicYear;
+            const semester = (seed?.semester || (m.code?.startsWith('SWE') ? 'S1' : 'S2')) as AcademicSemester;
             return {
               id: m.id,
               departmentId: m.department_id || 'dept-cs',
               departmentName: m.departments?.name || 'Department of Computer Science',
               name: m.name,
               code: m.code,
-              level: (isMaster ? 'M1' : 'L3') as AcademicYear,
-              semester: (m.code?.startsWith('SWE') ? 'S1' : 'S2') as AcademicSemester,
+              level,
+              semester,
               credits: Number(m.credits) || 4.0,
               coefficient: Number(m.coefficient) || 2.0,
               passingGrade: Number(m.passing_grade) || 10.0,
@@ -462,7 +446,7 @@ export const academicService = {
               hasEliminationMark: m.has_elimination_mark ?? true,
               eliminationMark: Number(m.elimination_mark) || 5.0,
               degreeStage: isMaster ? 'master' : 'licence',
-              yearLevel: isMaster ? 'M1' : 'L3',
+              yearLevel: level,
               leadInstructor: resolvedTeacher,
               leadTeacherName: resolvedTeacher,
               prerequisiteCodes: [],
@@ -470,10 +454,15 @@ export const academicService = {
             };
           });
 
-          // Merge in any locally created modules (e.g. OS) not yet in Supabase
+          // Merge in any locally created modules + seeded Licence/Master modules not yet in Supabase
           const dbCodes = new Set(dbMapped.map((m) => m.code.toLowerCase().replace(/[^a-z0-9]/g, '')));
-          const extraLocal = localModules
-            .filter((lm) => !dbCodes.has((lm.code || '').toLowerCase().replace(/[^a-z0-9]/g, '')))
+          const extraLocal = [...localModules, ...INITIAL_MODULES]
+            .filter((lm) => {
+              const c = (lm.code || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+              if (dbCodes.has(c)) return false;
+              dbCodes.add(c);
+              return true;
+            })
             .map((lm) => ({
               ...lm,
               enrolledStudentsCount: this.getEnrolledStudentCount((lm.code || '').toLowerCase().replace(/[^a-z0-9]/g, '')),
@@ -602,25 +591,37 @@ export const academicService = {
   // 2. Teacher Allocations CRUD
   // -----------------------------------------------------------
   async getTeacherAssignments(): Promise<TeacherAssignmentRecord[]> {
-    let rawList: TeacherAssignmentRecord[] = INITIAL_TEACHER_ASSIGNMENTS;
+    let savedList: TeacherAssignmentRecord[] = [];
+    const deletedKeys = new Set<string>();
     try {
       const saved = localStorage.getItem(STORAGE_TEACHERS_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          rawList = parsed;
+        if (Array.isArray(parsed)) {
+          savedList = parsed;
+        }
+      }
+      const deletedRaw = localStorage.getItem(STORAGE_DELETED_TEACHERS_KEY);
+      if (deletedRaw) {
+        const parsedDeleted = JSON.parse(deletedRaw);
+        if (Array.isArray(parsedDeleted)) {
+          parsedDeleted.forEach((k: string) => deletedKeys.add(k));
         }
       }
     } catch {
       // Ignore
     }
 
-    // Deduplicate by (teacherId, normalized moduleCode) so modules never appear twice
+    const rawList: TeacherAssignmentRecord[] = [...savedList, ...INITIAL_TEACHER_ASSIGNMENTS];
+
+    // Deduplicate by (teacherId, normalized moduleCode) so modules never appear twice,
+    // and exclude any assignments explicitly removed by an admin.
     const seen = new Set<string>();
     const deduped: TeacherAssignmentRecord[] = [];
     for (const a of rawList) {
       const normCode = (a.moduleCode || '').toLowerCase().replace(/[^a-z0-9]/g, '');
       const key = `${a.teacherId || ''}::${normCode}`;
+      if (deletedKeys.has(a.id) || deletedKeys.has(key)) continue;
       if (seen.has(key)) continue;
       seen.add(key);
       deduped.push(a);
@@ -670,6 +671,19 @@ export const academicService = {
 
       const updated = [newAssign, ...existing];
       localStorage.setItem(STORAGE_TEACHERS_KEY, JSON.stringify(updated));
+      try {
+        const deletedRaw = localStorage.getItem(STORAGE_DELETED_TEACHERS_KEY);
+        if (deletedRaw) {
+          const parsed = JSON.parse(deletedRaw);
+          if (Array.isArray(parsed)) {
+            const key = `${data.teacherId || ''}::${normCode}`;
+            localStorage.setItem(
+              STORAGE_DELETED_TEACHERS_KEY,
+              JSON.stringify(parsed.filter((k: string) => k !== key))
+            );
+          }
+        }
+      } catch {}
       return { success: true, data: newAssign };
     } catch (e: any) {
       return { success: false, error: e?.message || 'Failed to allocate teacher.' };
@@ -679,8 +693,19 @@ export const academicService = {
   async deleteTeacherAssignment(id: string): Promise<{ success: boolean; error?: string }> {
     try {
       const existing = await this.getTeacherAssignments();
+      const target = existing.find((a) => a.id === id);
       const filtered = existing.filter((a) => a.id !== id);
       localStorage.setItem(STORAGE_TEACHERS_KEY, JSON.stringify(filtered));
+      if (target) {
+        try {
+          const normCode = (target.moduleCode || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+          const key = `${target.teacherId || ''}::${normCode}`;
+          const deletedRaw = localStorage.getItem(STORAGE_DELETED_TEACHERS_KEY);
+          const prev = deletedRaw ? JSON.parse(deletedRaw) : [];
+          const next = Array.from(new Set([...(Array.isArray(prev) ? prev : []), id, key]));
+          localStorage.setItem(STORAGE_DELETED_TEACHERS_KEY, JSON.stringify(next));
+        } catch {}
+      }
       return { success: true };
     } catch (e: any) {
       return { success: false, error: e?.message || 'Failed to remove assignment.' };
@@ -924,17 +949,55 @@ export const academicService = {
     semester: string;
   }>> {
     const rawClean = (courseId || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    const cleanId = rawClean.includes('405') || courseId === 'c7f833f6-fd41-4117-b9da-bd8ac23c5539'
+    const cleanId = rawClean === 'cs405' || courseId === 'c7f833f6-fd41-4117-b9da-bd8ac23c5539'
       ? 'cs405'
-      : rawClean.includes('201') || courseId === 'b9ede251-545d-4d40-b432-48dffeeb581d'
+      : rawClean === 'swe201' || courseId === 'b9ede251-545d-4d40-b432-48dffeeb581d'
         ? 'swe201'
-        : rawClean.includes('302') || courseId === 'd1b71311-7775-4563-8a20-fbc6f352dadf'
+        : rawClean === 'cs302' || courseId === 'd1b71311-7775-4563-8a20-fbc6f352dadf'
           ? 'cs302'
           : rawClean;
 
     const allStudents = await this.getRealStudentsList();
     const map = this.getCourseEnrollmentsMap();
     const enrolledIds = new Set<string>(map[cleanId] || map[rawClean] || []);
+
+    // Auto-assign all students whose stage (year), semester, and department match this course
+    const seedCourse = LICENCE_MASTER_MODULE_SEEDS.find(
+      (m) => m.id === cleanId || m.code.toLowerCase().replace(/[^a-z0-9]/g, '') === cleanId
+    );
+    let targetYear = seedCourse?.level || '';
+    let targetSem = seedCourse?.semester || '';
+    let targetDept = seedCourse ? 'department of computer science' : '';
+    if (!seedCourse) {
+      try {
+        const mods = await this.getModules();
+        const matchedMod = mods.find(
+          (m) => (m.code || '').toLowerCase().replace(/[^a-z0-9]/g, '') === cleanId || m.id === courseId
+        );
+        if (matchedMod) {
+          targetYear = matchedMod.level;
+          targetSem = matchedMod.semester;
+          targetDept = (matchedMod.departmentName || '').trim().toLowerCase();
+        }
+      } catch {}
+    }
+    if (targetYear) {
+      const normDept = (d?: string) => (d || '').trim().toLowerCase().replace(/^department of\s+/i, '');
+      const targetDeptNorm = normDept(targetDept);
+      allStudents.forEach((s) => {
+        const stYearMatch = (s.level || '').match(/\b(L1|L2|L3|M1|M2)\b/i);
+        const stYear = stYearMatch ? stYearMatch[1].toUpperCase() : (s.level || '').toUpperCase();
+        const stSemMatch = (s.level || '').match(/\b(S1|S2)\b/i);
+        const stSem = stSemMatch ? stSemMatch[1].toUpperCase() : (s.semester || '').toUpperCase();
+        const stDeptNorm = normDept(s.department);
+        const sameYear = stYear === targetYear.toUpperCase();
+        const sameSem = !targetSem || !stSem || stSem === targetSem.toUpperCase();
+        const sameDept = !targetDeptNorm || !stDeptNorm || stDeptNorm === targetDeptNorm;
+        if (sameYear && sameSem && sameDept) {
+          enrolledIds.add(s.id);
+        }
+      });
+    }
 
     // 1. Query live Supabase enrollments if configured
     if (isSupabaseConfigured) {
@@ -978,8 +1041,9 @@ export const academicService = {
       }
     } catch {}
 
-    // Only return registered students who actually enrolled in this specific module
-    return allStudents.filter((s) => enrolledIds.has(s.id));
+    // Filter out students explicitly unenrolled/removed by the teacher
+    const excludedIds = new Set(this.getCourseTeacherExclusions(cleanId));
+    return allStudents.filter((s) => enrolledIds.has(s.id) && !excludedIds.has(s.id));
   },
 
   registerStudentInDirectory(student: {
@@ -1557,16 +1621,18 @@ export const academicService = {
 
     try {
       if (effectiveStudentId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(effectiveStudentId)) {
-        const courseUuid = this.getCourseUuid(courseId);
-        const { error } = await (supabase.from('student_course_enrollments') as any).upsert({
-          student_id: effectiveStudentId,
-          course_id: courseUuid,
-          course_code: cleanId,
-          status: 'enrolled',
-        }, { onConflict: 'student_id,course_id' });
+        const courseUuid = await this.resolveCourseUuid(courseId);
+        if (courseUuid) {
+          const { error } = await (supabase.from('student_course_enrollments') as any).upsert({
+            student_id: effectiveStudentId,
+            course_id: courseUuid,
+            course_code: cleanId,
+            status: 'enrolled',
+          }, { onConflict: 'student_id,course_id' });
 
-        if (error) {
-          console.warn('Supabase enrollment upsert warning:', error.message);
+          if (error) {
+            console.warn('Supabase enrollment upsert warning:', error.message);
+          }
         }
       }
 
@@ -1596,11 +1662,13 @@ export const academicService = {
 
     try {
       if (effectiveStudentId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(effectiveStudentId)) {
-        const courseUuid = this.getCourseUuid(courseId);
-        await (supabase.from('student_course_enrollments') as any)
-          .delete()
-          .eq('student_id', effectiveStudentId)
-          .eq('course_id', courseUuid);
+        const courseUuid = await this.resolveCourseUuid(courseId);
+        if (courseUuid) {
+          await (supabase.from('student_course_enrollments') as any)
+            .delete()
+            .eq('student_id', effectiveStudentId)
+            .eq('course_id', courseUuid);
+        }
       }
 
       return { success: true, message: 'Unenrolled from course!' };
@@ -3438,5 +3506,292 @@ export const academicService = {
           .eq('is_read', false);
       } catch {}
     }
+  },
+
+  // -----------------------------------------------------------
+  // Annual LMD Progression & Fixed Deliberation Date (July 20)
+  // -----------------------------------------------------------
+  getAnnualDeliberationConfig(): { month: number; day: number; autoRunEnabled: boolean; lastRunYear?: number } {
+    try {
+      const raw = typeof window !== 'undefined' ? localStorage.getItem('pfel_annual_deliberation_config_v1') : null;
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          month: Number(parsed.month) || 7,
+          day: Number(parsed.day) || 20,
+          autoRunEnabled: parsed.autoRunEnabled !== false,
+          lastRunYear: parsed.lastRunYear ? Number(parsed.lastRunYear) : undefined,
+        };
+      }
+    } catch {}
+    return { month: 7, day: 20, autoRunEnabled: true };
+  },
+
+  setAnnualDeliberationConfig(config: { month: number; day: number; autoRunEnabled: boolean; lastRunYear?: number }): void {
+    try {
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('pfel_annual_deliberation_config_v1', JSON.stringify(config));
+      }
+    } catch {}
+  },
+
+  getStudentPromotedLevelOverride(studentId?: string, email?: string): string | null {
+    try {
+      const raw = typeof window !== 'undefined' ? localStorage.getItem('pfel_student_level_overrides_v1') : null;
+      if (!raw) return null;
+      const map = JSON.parse(raw);
+      return (studentId && map[studentId]) || (email && map[email.toLowerCase()]) || null;
+    } catch {
+      return null;
+    }
+  },
+
+  addManualTeacherEnrollment(studentId: string, courseId: string): void {
+    try {
+      if (typeof window === 'undefined' || !studentId || !courseId) return;
+      const KEY = `pfel_manual_teacher_enrollments_${studentId}`;
+      const raw = localStorage.getItem(KEY);
+      const list: string[] = raw ? JSON.parse(raw) : [];
+      const cleanId = courseId.toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (!list.includes(cleanId)) {
+        localStorage.setItem(KEY, JSON.stringify([...list, cleanId]));
+      }
+      this.removeManualTeacherExclusion(studentId, cleanId);
+    } catch {}
+  },
+
+  getManualTeacherEnrollments(studentId?: string): string[] {
+    try {
+      if (typeof window === 'undefined' || !studentId) return [];
+      const raw = localStorage.getItem(`pfel_manual_teacher_enrollments_${studentId}`);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  },
+
+  addManualTeacherExclusion(studentId: string, courseId: string): void {
+    try {
+      if (typeof window === 'undefined' || !studentId || !courseId) return;
+      const cleanId = courseId.toLowerCase().replace(/[^a-z0-9]/g, '');
+      // 1. Per-student exclusion list
+      const stKey = `pfel_manual_teacher_exclusions_${studentId}`;
+      const stList: string[] = JSON.parse(localStorage.getItem(stKey) || '[]');
+      if (!stList.includes(cleanId)) {
+        localStorage.setItem(stKey, JSON.stringify([...stList, cleanId]));
+      }
+      // 2. Per-course exclusion list
+      const cKey = `pfel_course_exclusions_${cleanId}`;
+      const cList: string[] = JSON.parse(localStorage.getItem(cKey) || '[]');
+      if (!cList.includes(studentId)) {
+        localStorage.setItem(cKey, JSON.stringify([...cList, studentId]));
+      }
+      // 3. Remove from manual enrollments if present
+      const enrKey = `pfel_manual_teacher_enrollments_${studentId}`;
+      const enrList: string[] = JSON.parse(localStorage.getItem(enrKey) || '[]');
+      if (enrList.includes(cleanId)) {
+        localStorage.setItem(enrKey, JSON.stringify(enrList.filter((id) => id !== cleanId)));
+      }
+    } catch {}
+  },
+
+  removeManualTeacherExclusion(studentId: string, courseId: string): void {
+    try {
+      if (typeof window === 'undefined' || !studentId || !courseId) return;
+      const cleanId = courseId.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const stKey = `pfel_manual_teacher_exclusions_${studentId}`;
+      const stList: string[] = JSON.parse(localStorage.getItem(stKey) || '[]');
+      localStorage.setItem(stKey, JSON.stringify(stList.filter((id) => id !== cleanId)));
+
+      const cKey = `pfel_course_exclusions_${cleanId}`;
+      const cList: string[] = JSON.parse(localStorage.getItem(cKey) || '[]');
+      localStorage.setItem(cKey, JSON.stringify(cList.filter((id) => id !== studentId)));
+    } catch {}
+  },
+
+  getManualTeacherExclusions(studentId?: string): string[] {
+    try {
+      if (typeof window === 'undefined' || !studentId) return [];
+      const parsed = JSON.parse(localStorage.getItem(`pfel_manual_teacher_exclusions_${studentId}`) || '[]');
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  },
+
+  getCourseTeacherExclusions(courseId?: string): string[] {
+    try {
+      if (typeof window === 'undefined' || !courseId) return [];
+      const cleanId = courseId.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const parsed = JSON.parse(localStorage.getItem(`pfel_course_exclusions_${cleanId}`) || '[]');
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  },
+
+  async runAnnualPromotionDeliberation(options?: { forceRun?: boolean }): Promise<{
+    ran: boolean;
+    promotedCount: number;
+    evaluatedCount: number;
+    results: Array<{
+      studentId: string;
+      studentName: string;
+      email: string;
+      fromYear: string;
+      toYear: string;
+      s1Avg: number;
+      s2Avg: number;
+      annualAvg: number;
+      passed: boolean;
+    }>;
+  }> {
+    const config = this.getAnnualDeliberationConfig();
+    const now = new Date();
+    const currentCalYear = now.getFullYear();
+    const deliberationDate = new Date(currentCalYear, config.month - 1, config.day, 0, 0, 0);
+
+    if (!options?.forceRun) {
+      if (!config.autoRunEnabled) {
+        return { ran: false, promotedCount: 0, evaluatedCount: 0, results: [] };
+      }
+      if (now < deliberationDate || config.lastRunYear === currentCalYear) {
+        return { ran: false, promotedCount: 0, evaluatedCount: 0, results: [] };
+      }
+    }
+
+    const NEXT_YEAR: Record<string, string> = {
+      L1: 'L2',
+      L2: 'L3',
+      L3: 'M1',
+      M1: 'M2',
+      M2: 'M2',
+    };
+
+    const [students, courses] = await Promise.all([
+      this.getRealStudentsList(),
+      this.getCoursesFromDB(),
+    ]);
+
+    const rostersByCourse = new Map<string, Awaited<ReturnType<typeof this.getRealDeliberationGrades>>>();
+    await Promise.all(
+      courses.map(async (c) => {
+        const r = await this.getRealDeliberationGrades(c.id, c.year);
+        rostersByCourse.set(c.id, r);
+      })
+    );
+
+    const results: Array<{
+      studentId: string;
+      studentName: string;
+      email: string;
+      fromYear: string;
+      toYear: string;
+      s1Avg: number;
+      s2Avg: number;
+      annualAvg: number;
+      passed: boolean;
+    }> = [];
+
+    let levelOverrides: Record<string, string> = {};
+    try {
+      const rawOv = localStorage.getItem('pfel_student_level_overrides_v1');
+      if (rawOv) levelOverrides = JSON.parse(rawOv);
+    } catch {}
+
+    let promotedCount = 0;
+
+    for (const st of students) {
+      const currentLevelStr = levelOverrides[st.id] || levelOverrides[st.email.toLowerCase()] || st.level || 'L3';
+      const yearMatch = currentLevelStr.match(/\b(L1|L2|L3|M1|M2)\b/i);
+      const fromYear = yearMatch ? yearMatch[1].toUpperCase() : 'L3';
+      const toYear = NEXT_YEAR[fromYear] || fromYear;
+
+      const yearCourses = courses.filter(
+        (c) =>
+          (c.year || '').toUpperCase() === fromYear &&
+          (!st.department || !c.department || c.department.trim().toLowerCase() === st.department.trim().toLowerCase())
+      );
+
+      const s1Grades: number[] = [];
+      const s2Grades: number[] = [];
+
+      yearCourses.forEach((c) => {
+        const roster = rostersByCourse.get(c.id) || [];
+        const entry = roster.find(
+          (g) => g.studentId === st.id || (st.email && g.email?.toLowerCase() === st.email.toLowerCase())
+        );
+        if (entry && !entry.isNew) {
+          if (c.semester === 'S1') s1Grades.push(entry.finalGrade);
+          else s2Grades.push(entry.finalGrade);
+        }
+      });
+
+      const s1Avg = s1Grades.length > 0 ? Number((s1Grades.reduce((a, b) => a + b, 0) / s1Grades.length).toFixed(2)) : 0;
+      const s2Avg = s2Grades.length > 0 ? Number((s2Grades.reduce((a, b) => a + b, 0) / s2Grades.length).toFixed(2)) : 0;
+      const annualAvg =
+        s1Grades.length > 0 && s2Grades.length > 0
+          ? Number(((s1Avg + s2Avg) / 2).toFixed(2))
+          : s1Grades.length > 0
+            ? s1Avg
+            : s2Grades.length > 0
+              ? s2Avg
+              : 0;
+
+      const passed = (s1Grades.length > 0 || s2Grades.length > 0) && annualAvg >= 10.0;
+
+      if (passed && toYear !== fromYear) {
+        promotedCount += 1;
+        const nextLevelLabel = `${toYear} • S1`;
+        levelOverrides[st.id] = nextLevelLabel;
+        if (st.email) levelOverrides[st.email.toLowerCase()] = nextLevelLabel;
+      }
+
+      results.push({
+        studentId: st.id,
+        studentName: st.fullName,
+        email: st.email,
+        fromYear,
+        toYear: passed ? toYear : fromYear,
+        s1Avg,
+        s2Avg,
+        annualAvg,
+        passed,
+      });
+    }
+
+    try {
+      localStorage.setItem('pfel_student_level_overrides_v1', JSON.stringify(levelOverrides));
+      const dirRaw = localStorage.getItem('pfel_real_students_directory_v1');
+      if (dirRaw) {
+        const dir = JSON.parse(dirRaw);
+        if (Array.isArray(dir)) {
+          const updatedDir = dir.map((s: any) => {
+            const ov = levelOverrides[s.id] || (s.email && levelOverrides[s.email.toLowerCase()]);
+            return ov ? { ...s, level: ov.split(' ')[0] } : s;
+          });
+          localStorage.setItem('pfel_real_students_directory_v1', JSON.stringify(updatedDir));
+        }
+      }
+    } catch {}
+
+    this.setAnnualDeliberationConfig({ ...config, lastRunYear: currentCalYear });
+
+    await this.logAuditEventInDB({
+      user: options?.forceRun ? 'System Administrator' : 'Annual LMD Scheduler',
+      userRole: 'admin',
+      action: `Annual Promotion Deliberation Executed (${promotedCount}/${results.length} promoted)`,
+      component: 'LMD Progression',
+      context: `Rule: (S1 + S2)/2 >= 10.00 | Scheduled ${config.month}/${config.day}`,
+      severity: 'info',
+    });
+
+    return {
+      ran: true,
+      promotedCount,
+      evaluatedCount: results.length,
+      results,
+    };
   },
 };

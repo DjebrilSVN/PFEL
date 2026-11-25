@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { useTeacher } from '@/features/teacher/TeacherContext';
+import { TeacherCourseSelector } from '@/features/teacher/TeacherCourseSelector';
 import { useCurriculum } from '@/context/CurriculumContext';
 import { academicService } from '@/services/academicService';
 
@@ -350,7 +351,7 @@ export const TeacherGrading: React.FC = () => {
       // 4. Reliable Academic Deliverable Dossier Fallback
       // Generates an official university student deliverable dossier file containing all student metadata, notes & partner info
       const dossierContent = `================================================================================
-METROPOLITAN UNIVERSITY OF TECHNOLOGY • FACULTY ACADEMIC PORTAL
+AADL UNIVERSITY • FACULTY ACADEMIC PORTAL
 OFFICIAL STUDENT ASSIGNMENT DELIVERABLE DOSSIER
 ================================================================================
 
@@ -380,7 +381,7 @@ FACULTY EVALUATION & MARKS:
 
 ================================================================================
 Accredited LMD Academic Scale • Bologna Accord Compliant
-Official Repository Copy • Metropolitan University Archives
+Official Repository Copy • AADL University Archives
 ================================================================================`;
 
       const dossierBlob = new Blob([dossierContent], { type: 'text/plain;charset=utf-8' });
@@ -399,46 +400,15 @@ Official Repository Copy • Metropolitan University Archives
 
   return (
     <div className="space-y-6 w-full">
-      {/* Top Multi-Course Switcher Strip */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              Grading Queue For:
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {courses.map((course) => {
-              const isSelected = course.id === activeCourseId;
-              const pendingCount = submissions.filter((s) => s.courseId === course.id && s.status === 'Needs Grading').length;
-              return (
-                <button
-                  key={course.id}
-                  onClick={() => {
-                    setActiveCourseId(course.id);
-                  }}
-                  className={`flex items-center space-x-2 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${isSelected
-                      ? 'bg-amber-600 text-white font-bold shadow-sm'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-                    }`}
-                >
-                  <span>{course.code}</span>
-                  <span className="opacity-80 font-normal truncate max-w-[130px] hidden md:inline">
-                    &bull; {course.title}
-                  </span>
-                  <Badge
-                    variant={isSelected ? 'outline' : 'secondary'}
-                    className={`text-[10px] ml-1 px-1.5 py-0 h-4 ${isSelected ? 'border-white text-white' : ''}`}
-                  >
-                    {pendingCount} pending
-                  </Badge>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+      <TeacherCourseSelector
+        label="Grading Queue For"
+        courses={courses}
+        activeCourseId={activeCourseId}
+        onSelectCourse={setActiveCourseId}
+        getBadge={(c) =>
+          `${submissions.filter((s) => s.courseId === c.id && s.status === 'Needs Grading').length} pending`
+        }
+      />
 
       {/* Header */}
       <div className="border-b pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

@@ -23,7 +23,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { academicService } from '@/services/academicService';
+import { academicService, DepartmentRecord, ProgramRecord } from '@/services/academicService';
 import { useAuth } from '@/context/AuthContext';
 import { supabase, isSupabaseConfigured } from '@/lib/supabase';
 
@@ -62,6 +62,8 @@ export const AdminUsersView: React.FC = () => {
   const [newDept, setNewDept] = useState('Department of Computer Science');
   const [newProgram, setNewProgram] = useState('Licence in Computer Science');
   const [newMatriculationId, setNewMatriculationId] = useState('');
+  const [departments, setDepartments] = useState<DepartmentRecord[]>([]);
+  const [programs, setPrograms] = useState<ProgramRecord[]>([]);
 
   const loadUsers = async () => {
     setIsLoading(true);
@@ -100,6 +102,12 @@ export const AdminUsersView: React.FC = () => {
 
   useEffect(() => {
     loadUsers();
+    Promise.all([academicService.getDepartmentsList(), academicService.getProgramsList()])
+      .then(([depts, progs]) => {
+        setDepartments(depts);
+        setPrograms(progs);
+      })
+      .catch(() => {});
   }, []);
 
   const updateUserGovernance = async (
@@ -651,7 +659,7 @@ export const AdminUsersView: React.FC = () => {
               <Input
                 value={newFullName}
                 onChange={(e) => setNewFullName(e.target.value)}
-                placeholder="e.g., Amine Benali"
+                placeholder="Full name"
                 className="text-xs"
                 required
               />
@@ -662,7 +670,7 @@ export const AdminUsersView: React.FC = () => {
                 type="email"
                 value={newEmail}
                 onChange={(e) => setNewEmail(e.target.value)}
-                placeholder="e.g., a.benali@university.edu"
+                placeholder="Institutional email"
                 className="text-xs"
                 required
               />
@@ -692,20 +700,67 @@ export const AdminUsersView: React.FC = () => {
             </div>
             <div>
               <label className="font-semibold block mb-1">Department</label>
-              <Input
+              <select
                 value={newDept}
-                onChange={(e) => setNewDept(e.target.value)}
-                className="text-xs"
-              />
+                onChange={(e) => {
+                  const selectedDept = e.target.value;
+                  setNewDept(selectedDept);
+                  const matchingPrograms = programs.filter((p) => p.departmentName === selectedDept);
+                  if (matchingPrograms.length > 0) {
+                    const formatProg = (p: ProgramRecord) =>
+                      `${p.degreeType === 'master' ? 'Master' : p.degreeType === 'doctorate' ? 'Doctorate' : 'Licence'} in ${p.name}`;
+                    if (!matchingPrograms.some((p) => formatProg(p) === newProgram)) {
+                      setNewProgram(formatProg(matchingPrograms[0]));
+                    }
+                  }
+                }}
+                className="w-full h-9 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2"
+              >
+                {departments.length > 0 ? (
+                  departments.map((d) => (
+                    <option key={d.id} value={d.name}>
+                      {d.name}
+                    </option>
+                  ))
+                ) : (
+                  <>
+                    <option value="Department of Computer Science">Department of Computer Science</option>
+                    <option value="Software Engineering Institute">Software Engineering Institute</option>
+                  </>
+                )}
+              </select>
             </div>
             {newRole === 'student' && (
               <div>
                 <label className="font-semibold block mb-1">Degree Program</label>
-                <Input
+                <select
                   value={newProgram}
                   onChange={(e) => setNewProgram(e.target.value)}
-                  className="text-xs"
-                />
+                  className="w-full h-9 text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2"
+                >
+                  {(() => {
+                    const deptPrograms = programs.filter((p) => p.departmentName === newDept);
+                    const list = deptPrograms.length > 0 ? deptPrograms : programs;
+                    if (list.length === 0) {
+                      return (
+                        <>
+                          <option value="Licence in Computer Science">Licence in Computer Science</option>
+                          <option value="Master in Computer Science (Artificial Intelligence)">
+                            Master in Computer Science (Artificial Intelligence)
+                          </option>
+                        </>
+                      );
+                    }
+                    return list.map((p) => {
+                      const label = `${p.degreeType === 'master' ? 'Master' : p.degreeType === 'doctorate' ? 'Doctorate' : 'Licence'} in ${p.name}`;
+                      return (
+                        <option key={p.id} value={label}>
+                          {label}
+                        </option>
+                      );
+                    });
+                  })()}
+                </select>
               </div>
             )}
             <DialogFooter className="pt-2">

@@ -16,6 +16,8 @@ import {
   Loader2,
   SlidersHorizontal,
   Save,
+  UserPlus,
+  UserMinus,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -24,6 +26,7 @@ import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useTeacher } from '@/features/teacher/TeacherContext';
+import { TeacherCourseSelector } from '@/features/teacher/TeacherCourseSelector';
 import { academicService } from '@/services/academicService';
 import { useNavigate } from 'react-router-dom';
 
@@ -58,6 +61,22 @@ export const TeacherStudentRosterView: React.FC = () => {
   const [editAttendance, setEditAttendance] = useState<string>('90');
   const [editContinuousAvg, setEditContinuousAvg] = useState<string>('15.00');
   const [isSavingStats, setIsSavingStats] = useState(false);
+
+  // Enroll Student Modal State
+  const [isEnrollModalOpen, setIsEnrollModalOpen] = useState(false);
+  const [availableStudents, setAvailableStudents] = useState<Array<{
+    id: string;
+    fullName: string;
+    matriculationId: string;
+    email: string;
+    department: string;
+    program: string;
+    level: string;
+  }>>([]);
+  const [enrollSearch, setEnrollSearch] = useState('');
+  const [enrollingId, setEnrollingId] = useState<string | null>(null);
+  const [unenrollTarget, setUnenrollTarget] = useState<EnrolledStudent | null>(null);
+  const [isUnenrolling, setIsUnenrolling] = useState(false);
 
   const computeAcademicStatus = (
     attendanceRate: number,
@@ -196,42 +215,12 @@ export const TeacherStudentRosterView: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Top Multi-Course Switcher Ribbon */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Users className="h-4 w-4 text-amber-600" />
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-              Class Roster For:
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {courses.map((course) => {
-              const isSelected = course.id === activeCourseId;
-              return (
-                <button
-                  key={course.id}
-                  onClick={() => setActiveCourseId(course.id)}
-                  className={`flex items-center space-x-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
-                    isSelected
-                      ? 'bg-amber-600 text-white shadow-sm shadow-amber-600/20'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-                  }`}
-                >
-                  <span className="font-mono font-bold">{course.code}</span>
-                  <span className="opacity-80 font-normal truncate max-w-[140px] hidden sm:inline">
-                    &bull; {course.title}
-                  </span>
-                  <span className="text-[10px] font-mono bg-black/15 px-1 rounded ml-1">
-                    {course.year}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+      <TeacherCourseSelector
+        label="Class Roster For"
+        courses={courses}
+        activeCourseId={activeCourseId}
+        onSelectCourse={setActiveCourseId}
+      />
 
       {/* Classroom Header */}
       <div className="border-b border-slate-200 dark:border-slate-800 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -250,6 +239,28 @@ export const TeacherStudentRosterView: React.FC = () => {
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
+          <Button
+            size="sm"
+            onClick={async () => {
+              setEnrollSearch('');
+              setIsEnrollModalOpen(true);
+              const all = await academicService.getRealStudentsList();
+              const enrolledIdsSet = new Set(students.map((s) => s.id));
+              const enrolledEmailsSet = new Set(students.map((s) => s.email.toLowerCase()));
+              setAvailableStudents(
+                all.filter(
+                  (s) =>
+                    !enrolledIdsSet.has(s.id) &&
+                    !enrolledEmailsSet.has(s.email.toLowerCase())
+                )
+              );
+            }}
+            disabled={!activeCourseId || activeCourse.id === 'empty'}
+            className="bg-amber-600 hover:bg-amber-700 text-white text-xs gap-1.5"
+          >
+            <UserPlus className="h-3.5 w-3.5" />
+            <span>Enroll Student</span>
+          </Button>
           <Button
             size="sm"
             variant="outline"
@@ -499,6 +510,15 @@ export const TeacherStudentRosterView: React.FC = () => {
                           <Mail className="h-3.5 w-3.5" />
                         </a>
                       </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => setUnenrollTarget(student)}
+                        className="h-7 w-7 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40"
+                        title="Unenroll student from this module"
+                      >
+                        <UserMinus className="h-3.5 w-3.5" />
+                      </Button>
                     </div>
                   </TableCell>
                 </TableRow>
@@ -614,6 +634,141 @@ export const TeacherStudentRosterView: React.FC = () => {
               </Button>
             </DialogFooter>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Enroll Student from Directory Modal */}
+      <Dialog open={isEnrollModalOpen} onOpenChange={setIsEnrollModalOpen}>
+        <DialogContent className="sm:max-w-lg max-h-[85vh] flex flex-col">
+          <DialogHeader>
+            <DialogTitle className="text-base font-bold flex items-center gap-2">
+              <UserPlus className="h-5 w-5 text-amber-600" />
+              <span>Enroll Student in {activeCourse.code}</span>
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              Select any student from the university directory to enroll them in {activeCourse.title}.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="relative my-1">
+            <Search className="h-3.5 w-3.5 absolute left-3 top-2.5 text-slate-400" />
+            <Input
+              value={enrollSearch}
+              onChange={(e) => setEnrollSearch(e.target.value)}
+              placeholder="Search student by name, matriculation ID, email, or level..."
+              className="text-xs pl-9 h-8"
+            />
+          </div>
+
+          <div className="flex-1 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-lg max-h-80">
+            {(() => {
+              const q = enrollSearch.trim().toLowerCase();
+              const filtered = availableStudents.filter(
+                (s) =>
+                  !q ||
+                  s.fullName.toLowerCase().includes(q) ||
+                  s.matriculationId.toLowerCase().includes(q) ||
+                  s.email.toLowerCase().includes(q) ||
+                  (s.level || '').toLowerCase().includes(q)
+              );
+              if (filtered.length === 0) {
+                return (
+                  <div className="p-6 text-center text-xs text-slate-400">
+                    {availableStudents.length === 0
+                      ? 'All registered students are already enrolled in this module.'
+                      : 'No matching students found.'}
+                  </div>
+                );
+              }
+              return filtered.map((st) => (
+                <div
+                  key={st.id}
+                  className="p-3 flex items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-900/50 text-xs"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-bold text-slate-900 dark:text-white truncate">
+                        {st.fullName}
+                      </span>
+                      <Badge variant="outline" className="text-[10px] font-mono py-0">
+                        {st.level || 'L3'}
+                      </Badge>
+                    </div>
+                    <p className="text-[11px] text-slate-500 font-mono truncate">
+                      {st.matriculationId} &bull; {st.email}
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    disabled={enrollingId === st.id}
+                    onClick={async () => {
+                      setEnrollingId(st.id);
+                      try {
+                        await academicService.enrolStudent(activeCourseId, undefined, st.id);
+                        academicService.addManualTeacherEnrollment(st.id, activeCourseId);
+                        setAvailableStudents((prev) => prev.filter((item) => item.id !== st.id));
+                        window.dispatchEvent(new CustomEvent('pfel_enrollments_updated'));
+                      } finally {
+                        setEnrollingId(null);
+                      }
+                    }}
+                    className="bg-amber-600 hover:bg-amber-700 text-white text-xs h-7 px-3 shrink-0"
+                  >
+                    {enrollingId === st.id ? 'Enrolling...' : 'Enroll'}
+                  </Button>
+                </div>
+              ));
+            })()}
+          </div>
+
+          <DialogFooter>
+            <Button type="button" variant="outline" size="sm" onClick={() => setIsEnrollModalOpen(false)} className="text-xs">
+              Done
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Confirm Unenroll Student Dialog */}
+      <Dialog open={Boolean(unenrollTarget)} onOpenChange={(open) => !open && setUnenrollTarget(null)}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <UserMinus className="h-5 w-5 text-red-600" />
+              <span>Remove Student Enrollment</span>
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              Are you sure you want to unenroll <strong>{unenrollTarget?.fullName}</strong> ({unenrollTarget?.matriculationId}) from <strong>{activeCourse.code}</strong>?
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button type="button" variant="outline" size="sm" onClick={() => setUnenrollTarget(null)} className="text-xs">
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              disabled={isUnenrolling}
+              onClick={async () => {
+                if (!unenrollTarget) return;
+                setIsUnenrolling(true);
+                try {
+                  await academicService.unenrolStudent(activeCourseId, unenrollTarget.id);
+                  academicService.addManualTeacherExclusion(unenrollTarget.id, activeCourseId);
+                  setStudents((prev) => prev.filter((s) => s.id !== unenrollTarget.id));
+                  setUnenrollTarget(null);
+                  window.dispatchEvent(new CustomEvent('pfel_enrollments_updated'));
+                } finally {
+                  setIsUnenrolling(false);
+                }
+              }}
+              className="text-xs bg-red-600 hover:bg-red-700 text-white gap-1.5"
+            >
+              <UserMinus className="h-3.5 w-3.5" />
+              <span>{isUnenrolling ? 'Removing...' : 'Unenroll Student'}</span>
+            </Button>
+          </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>

@@ -28,7 +28,6 @@ import { AdminDashboard } from '@/features/admin/AdminDashboard';
 import { AdminUsersView } from '@/features/admin/AdminUsersView';
 import { AdminAcademicStructure } from '@/features/admin/AdminAcademicStructure';
 import { AdminAccessKeys } from '@/features/admin/AdminAccessKeys';
-import { AdminGradesBoard } from '@/features/admin/AdminGradesBoard';
 import { AdminAuditLogs } from '@/features/admin/AdminAuditLogs';
 
 // Design System Showcase
@@ -103,8 +102,8 @@ export const AppRoutes: React.FC = () => {
       <Route path="/admin/academic" element={<ProtectedRoute requiredRole="admin"><AdminLayout><AdminAcademicStructure /></AdminLayout></ProtectedRoute>} />
       <Route path="/admin/access-keys" element={<ProtectedRoute requiredRole="admin"><AdminLayout><AdminAccessKeys /></AdminLayout></ProtectedRoute>} />
       <Route path="/admin/enrollments" element={<ProtectedRoute requiredRole="admin"><AdminLayout><AdminAcademicStructure /></AdminLayout></ProtectedRoute>} />
-      <Route path="/admin/grades-board" element={<ProtectedRoute requiredRole="admin"><AdminLayout><AdminGradesBoard /></AdminLayout></ProtectedRoute>} />
-      <Route path="/admin/certificates" element={<ProtectedRoute requiredRole="admin"><AdminLayout><AdminGradesBoard /></AdminLayout></ProtectedRoute>} />
+      <Route path="/admin/grades-board" element={<Navigate to="/admin" replace />} />
+      <Route path="/admin/certificates" element={<Navigate to="/admin" replace />} />
       <Route path="/admin/audit-logs" element={<ProtectedRoute requiredRole="admin"><AdminLayout><AdminAuditLogs /></AdminLayout></ProtectedRoute>} />
       <Route path="/admin/settings" element={<ProtectedRoute requiredRole="admin"><AdminLayout><UserProfileView /></AdminLayout></ProtectedRoute>} />
       <Route path="/admin/profile" element={<ProtectedRoute requiredRole="admin"><AdminLayout><UserProfileView /></AdminLayout></ProtectedRoute>} />

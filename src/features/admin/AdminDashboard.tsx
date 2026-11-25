@@ -329,7 +329,7 @@ export const AdminDashboard: React.FC = () => {
           </Card>
         </Link>
 
-        <Link to="/admin/grades-board" className="block group">
+        <Link to="/admin/academic" className="block group">
           <Card className="border-slate-200 dark:border-slate-800 shadow-xs group-hover:border-cyan-400 transition-all h-full">
             <CardContent className="p-3.5 space-y-1">
               <div className="flex items-center justify-between text-slate-500">
@@ -416,19 +416,19 @@ export const AdminDashboard: React.FC = () => {
               </Link>
 
               <Link
-                to="/admin/grades-board"
+                to="/admin/audit-logs"
                 className="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-blue-400 bg-white dark:bg-slate-900 hover:bg-blue-50/30 dark:hover:bg-blue-950/20 transition-all flex items-start space-x-3 group"
               >
                 <div className="h-9 w-9 rounded-lg bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300 flex items-center justify-center shrink-0">
-                  <Award className="h-4 w-4" />
+                  <Activity className="h-4 w-4" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <h4 className="text-xs font-bold text-slate-900 dark:text-white flex items-center justify-between">
-                    <span>University Gradebook</span>
+                    <span>Audit &amp; Security Logs</span>
                     <ArrowRight className="h-3 w-3 opacity-0 group-hover:opacity-100 transition-opacity" />
                   </h4>
                   <p className="text-[11px] text-slate-500 mt-0.5">
-                    Review LMD deliberations, lock official grades, and export CSV ledgers.
+                    Inspect system events, role updates, and governance activity trails.
                   </p>
                 </div>
               </Link>
@@ -647,7 +647,7 @@ export const AdminDashboard: React.FC = () => {
               <Input
                 value={broadcastTitle}
                 onChange={(e) => setBroadcastTitle(e.target.value)}
-                placeholder="e.g., Spring 2026 Exam Schedule & Deliberation Dates"
+                placeholder="Announcement title"
                 className="text-xs"
                 required
               />

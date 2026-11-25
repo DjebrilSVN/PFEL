@@ -117,7 +117,7 @@ export const TeacherLayout: React.FC<TeacherLayoutProps> = ({ children }) => {
                   </span>
                 </div>
                 <p className="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block">
-                  Metropolitan University of Technology
+                  AADL University
                 </p>
               </div>
             </Link>
@@ -153,36 +153,38 @@ export const TeacherLayout: React.FC<TeacherLayoutProps> = ({ children }) => {
                   <Badge variant="outline" className="text-[10px] font-mono">{courses.length} courses</Badge>
                 </DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                {courses.map((course) => (
-                  <DropdownMenuItem
-                    key={course.id}
-                    onClick={() => setActiveCourseId(course.id)}
-                    className="flex items-center justify-between cursor-pointer py-2"
-                  >
-                    <div className="space-y-0.5 max-w-[200px]">
-                      <div className="flex items-center space-x-2">
-                        <span className="font-bold text-xs text-slate-900 dark:text-white font-mono">
-                          {course.code}
-                        </span>
-                        <span className="text-[10px] font-mono text-slate-500 bg-slate-100 dark:bg-slate-800 px-1 rounded">
-                          {course.year} &bull; {course.semester}
-                        </span>
-                        {course.id === activeCourseId && (
-                          <Badge className="bg-amber-600 text-white text-[9px] py-0 px-1.5 h-4">
-                            Active
-                          </Badge>
-                        )}
+                <div className="max-h-72 overflow-y-auto">
+                  {courses.map((course) => (
+                    <DropdownMenuItem
+                      key={course.id}
+                      onClick={() => setActiveCourseId(course.id)}
+                      className="flex items-center justify-between cursor-pointer py-2"
+                    >
+                      <div className="space-y-0.5 max-w-[200px]">
+                        <div className="flex items-center space-x-2">
+                          <span className="font-bold text-xs text-slate-900 dark:text-white font-mono">
+                            {course.code}
+                          </span>
+                          <span className="text-[10px] font-mono text-slate-500 bg-slate-100 dark:bg-slate-800 px-1 rounded">
+                            {course.year} &bull; {course.semester}
+                          </span>
+                          {course.id === activeCourseId && (
+                            <Badge className="bg-amber-600 text-white text-[9px] py-0 px-1.5 h-4">
+                              Active
+                            </Badge>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-slate-500 truncate">
+                          {course.title}
+                        </p>
                       </div>
-                      <p className="text-[11px] text-slate-500 truncate">
-                        {course.title}
-                      </p>
-                    </div>
 
-                    {course.id === activeCourseId && (
-                      <Check className="h-4 w-4 text-amber-600 shrink-0 ml-2" />
-                    )}
-                  </DropdownMenuItem>
-                ))}
+                      {course.id === activeCourseId && (
+                        <Check className="h-4 w-4 text-amber-600 shrink-0 ml-2" />
+                      )}
+                    </DropdownMenuItem>
+                  ))}
+                </div>
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onClick={() => navigate('/teacher/courses')}
@@ -360,7 +362,7 @@ export const TeacherLayout: React.FC<TeacherLayoutProps> = ({ children }) => {
       {/* Full-Width Footer */}
       <footer className="w-full border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-4 text-xs text-slate-500 px-4 sm:px-6 lg:px-8">
         <div className="w-full flex flex-col sm:flex-row items-center justify-between gap-2">
-          <span>&copy; {new Date().getFullYear()} Metropolitan University of Technology &bull; Faculty & Pedagogical Studio</span>
+          <span>&copy; {new Date().getFullYear()} AADL University &bull; Faculty & Pedagogical Studio</span>
           <span className="text-[11px] text-slate-400">Accredited LMD 20-Point Academic Scale &bull; Bologna Accord Compliant</span>
         </div>
       </footer>

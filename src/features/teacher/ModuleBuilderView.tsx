@@ -743,7 +743,7 @@ export const ModuleBuilderView: React.FC<ModuleBuilderViewProps> = ({ onCancel, 
                   <Input
                     value={moduleCode}
                     onChange={(e) => setModuleCode(e.target.value.toUpperCase())}
-                    placeholder="e.g. CS 302"
+                    placeholder="Module code"
                     className="font-mono text-xs h-9 uppercase font-bold"
                     required
                   />
@@ -759,7 +759,7 @@ export const ModuleBuilderView: React.FC<ModuleBuilderViewProps> = ({ onCancel, 
                   <Input
                     value={moduleTitle}
                     onChange={(e) => setModuleTitle(e.target.value)}
-                    placeholder="e.g. Database Architecture & Query Optimization"
+                    placeholder="Module title"
                     className="text-xs h-9 font-medium"
                     required
                   />

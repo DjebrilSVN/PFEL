@@ -414,37 +414,14 @@ export const UniversityPortalHome: React.FC<UniversityPortalHomeProps> = ({
               <School className="h-5 w-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <span className="font-bold text-base text-slate-900 dark:text-white tracking-tight">
-                  Metropolitan University of Technology
-                </span>
-                <span className="hidden sm:inline-flex items-center text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-800">
-                  Accredited LMD Portal
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">
-                Academic Year 2025/2026 &bull; Spring Semester Active
-              </p>
+              <span className="font-bold text-base text-slate-900 dark:text-white tracking-tight">
+                AADL University
+              </span>
             </div>
           </div>
 
-          {/* Quick Actions */}
-          <div className="flex items-center space-x-2 sm:space-x-3">
-            <div className="hidden md:flex items-center gap-2 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
-              <Database className={`h-3.5 w-3.5 ${isSupabaseConfigured ? 'text-emerald-500' : 'text-amber-500'}`} />
-              <span className="text-slate-600 dark:text-slate-300 font-mono text-[11px]">
-                {isSupabaseConfigured ? 'Supabase Live DB' : 'Deterministic Mode'}
-              </span>
-            </div>
-
-            <Link
-              to="/student/catalog"
-              className="text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center gap-1.5"
-            >
-              <Compass className="h-3.5 w-3.5 text-blue-600 dark:text-blue-400" />
-              <span>Catalog</span>
-            </Link>
-
+          {/* Theme Toggle */}
+          <div className="flex items-center">
             <Button
               variant="ghost"
               size="icon"
@@ -461,16 +438,12 @@ export const UniversityPortalHome: React.FC<UniversityPortalHomeProps> = ({
       {/* Main Body */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12 flex flex-col justify-center">
         {/* Hero Title */}
-        <div className="text-center max-w-2xl mx-auto mb-8">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 text-xs font-semibold uppercase tracking-wider mb-3">
-            <Sparkles className="h-3.5 w-3.5" />
-            <span>Official University LMS & Deliberation Platform</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            Academic Management & Sign-In
+        <div className="text-center max-w-xl mx-auto mb-6">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            AADL University Portal
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-2 max-w-lg mx-auto">
-            Accredited access for students, teaching faculty, and university administration.
+          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1.5">
+            Sign in with your institutional credentials or activate your university account.
           </p>
         </div>
 
@@ -633,7 +606,7 @@ export const UniversityPortalHome: React.FC<UniversityPortalHomeProps> = ({
                       <Mail className="h-4 w-4 text-slate-400 absolute left-3 top-3" />
                       <Input
                         type="text"
-                        placeholder="djebrilchennoufi05@gmail.com or MUT-2026-..."
+                        placeholder="Email or matriculation ID"
                         value={studentLoginId}
                         onChange={(e) => setStudentLoginId(e.target.value)}
                         className="pl-9 text-xs h-10 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800"
@@ -716,7 +689,7 @@ export const UniversityPortalHome: React.FC<UniversityPortalHomeProps> = ({
                             <User className="h-4 w-4 text-slate-400 absolute left-3 top-3" />
                             <Input
                               type="text"
-                              placeholder="e.g. Djebril"
+                              placeholder="First name"
                               value={regFirstName}
                               onChange={(e) => setRegFirstName(e.target.value)}
                               className="pl-9 text-xs h-10 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800"
@@ -730,7 +703,7 @@ export const UniversityPortalHome: React.FC<UniversityPortalHomeProps> = ({
                           </label>
                           <Input
                             type="text"
-                            placeholder="e.g. Chennoufi"
+                            placeholder="Last name"
                             value={regLastName}
                             onChange={(e) => setRegLastName(e.target.value)}
                             className="text-xs h-10 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800"
@@ -773,7 +746,7 @@ export const UniversityPortalHome: React.FC<UniversityPortalHomeProps> = ({
                           <Mail className="h-4 w-4 text-slate-400 absolute left-3 top-3" />
                           <Input
                             type="email"
-                            placeholder="student@university.edu"
+                            placeholder="Institutional email"
                             value={regEmail}
                             onChange={(e) => setRegEmail(e.target.value)}
                             className="pl-9 text-xs h-10 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800"
@@ -948,7 +921,7 @@ export const UniversityPortalHome: React.FC<UniversityPortalHomeProps> = ({
                       <Mail className="h-4 w-4 text-slate-400 absolute left-3 top-3" />
                       <Input
                         type="text"
-                        placeholder="djebrilchennoufi2005@gmail.com or FAC-ENG-CS-104"
+                        placeholder="Faculty email or staff ID"
                         value={facultyLoginId}
                         onChange={(e) => setFacultyLoginId(e.target.value)}
                         className="pl-9 text-xs h-10 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800"
@@ -1001,7 +974,7 @@ export const UniversityPortalHome: React.FC<UniversityPortalHomeProps> = ({
                       </label>
                       <Input
                         type="text"
-                        placeholder="e.g. Bendahman"
+                        placeholder="First name"
                         value={facultyFirstName}
                         onChange={(e) => setFacultyFirstName(e.target.value)}
                         className="text-xs h-10 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800"
@@ -1014,7 +987,7 @@ export const UniversityPortalHome: React.FC<UniversityPortalHomeProps> = ({
                       </label>
                       <Input
                         type="text"
-                        placeholder="e.g. Abrahman"
+                        placeholder="Last name"
                         value={facultyLastName}
                         onChange={(e) => setFacultyLastName(e.target.value)}
                         className="text-xs h-10 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800"
@@ -1030,7 +1003,7 @@ export const UniversityPortalHome: React.FC<UniversityPortalHomeProps> = ({
                       </label>
                       <Input
                         type="text"
-                        placeholder="FAC-ENG-CS-104"
+                        placeholder="Staff ID number"
                         value={facultyStaffId}
                         onChange={(e) => setFacultyStaffId(e.target.value.toUpperCase())}
                         className="font-mono text-xs h-10 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800"
@@ -1043,7 +1016,7 @@ export const UniversityPortalHome: React.FC<UniversityPortalHomeProps> = ({
                       </label>
                       <Input
                         type="email"
-                        placeholder="prof@university.edu"
+                        placeholder="Faculty email"
                         value={facultyEmail}
                         onChange={(e) => setFacultyEmail(e.target.value)}
                         className="text-xs h-10 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800"
@@ -1058,7 +1031,7 @@ export const UniversityPortalHome: React.FC<UniversityPortalHomeProps> = ({
                     </label>
                     <Input
                       type="text"
-                      placeholder="FACULTY-2026-AUTH-KEY"
+                      placeholder="Faculty authorization key"
                       value={facultyKey}
                       onChange={(e) => setFacultyKey(e.target.value)}
                       className="font-mono text-xs h-10 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800"
@@ -1146,7 +1119,7 @@ export const UniversityPortalHome: React.FC<UniversityPortalHomeProps> = ({
                     <User className="h-4 w-4 text-slate-400 absolute left-3 top-3" />
                     <Input
                       type="text"
-                      placeholder="ADMIN or admin@university.edu"
+                      placeholder="Admin email or identifier"
                       value={adminLoginId}
                       onChange={(e) => setAdminLoginId(e.target.value)}
                       className="pl-9 text-xs h-10 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800"
@@ -1185,7 +1158,7 @@ export const UniversityPortalHome: React.FC<UniversityPortalHomeProps> = ({
                       type="text"
                       value={adminMasterKey}
                       onChange={(e) => setAdminMasterKey(e.target.value)}
-                      placeholder="ADMIN-CHANCELLOR-2026"
+                      placeholder="Master authorization key"
                       className="pl-9 font-mono text-xs h-10 bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800"
                     />
                   </div>
@@ -1211,99 +1184,8 @@ export const UniversityPortalHome: React.FC<UniversityPortalHomeProps> = ({
               </form>
             </div>
           )}
-
-          {/* Quick Institutional Account Switcher Bar */}
-          <div className="p-4 bg-slate-50/80 dark:bg-slate-950/40 border-t border-slate-200 dark:border-slate-800">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1">
-                <Sparkles className="h-3 w-3 text-blue-600" />
-                Quick Institutional Test Access
-              </span>
-            </div>
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                onClick={() => handleQuickFill('student')}
-                className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-blue-400 hover:bg-blue-50/50 dark:hover:bg-blue-950/30 text-left transition-all"
-              >
-                <div className="flex items-center gap-1 text-blue-600 dark:text-blue-400 font-bold text-[11px]">
-                  <GraduationCap className="h-3.5 w-3.5" />
-                  <span>Student</span>
-                </div>
-                <p className="text-[10px] text-slate-600 dark:text-slate-400 truncate mt-0.5">Djebril (L3)</p>
-                <p className="text-[9px] text-slate-400 font-mono">161818</p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleQuickFill('teacher')}
-                className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-amber-400 hover:bg-amber-50/50 dark:hover:bg-amber-950/30 text-left transition-all"
-              >
-                <div className="flex items-center gap-1 text-amber-600 dark:text-amber-400 font-bold text-[11px]">
-                  <BookOpen className="h-3.5 w-3.5" />
-                  <span>Teacher</span>
-                </div>
-                <p className="text-[10px] text-slate-600 dark:text-slate-400 truncate mt-0.5">Prof. Djebril</p>
-                <p className="text-[9px] text-slate-400 font-mono">161818</p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleQuickFill('admin')}
-                className="p-2 rounded-xl border border-slate-200 dark:border-slate-800 hover:border-purple-400 hover:bg-purple-50/50 dark:hover:bg-purple-950/30 text-left transition-all"
-              >
-                <div className="flex items-center gap-1 text-purple-600 dark:text-purple-400 font-bold text-[11px]">
-                  <Shield className="h-3.5 w-3.5" />
-                  <span>Admin</span>
-                </div>
-                <p className="text-[10px] text-slate-600 dark:text-slate-400 truncate mt-0.5">System Admin</p>
-                <p className="text-[9px] text-slate-400 font-mono">ADMINADMIN</p>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        {/* Feature Highlights Grid */}
-        <div className="max-w-4xl mx-auto w-full mt-10 grid grid-cols-1 md:grid-cols-3 gap-4 text-slate-600 dark:text-slate-300">
-          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div className="h-8 w-8 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center mb-2.5">
-              <Award className="h-4 w-4" />
-            </div>
-            <h3 className="font-bold text-slate-900 dark:text-white text-xs">Strict LMD Academic Engine</h3>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-              20-point scale, continuous assessment, exam weighting, and 10.00 passing compensation calculated automatically.
-            </p>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div className="h-8 w-8 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center mb-2.5">
-              <Layers className="h-4 w-4" />
-            </div>
-            <h3 className="font-bold text-slate-900 dark:text-white text-xs">Rich Pedagogical Resources</h3>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-              Native document viewer (.pdf, .docx, .txt), presentation slides, and video streams with live student synchronization.
-            </p>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm">
-            <div className="h-8 w-8 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center mb-2.5">
-              <Shield className="h-4 w-4" />
-            </div>
-            <h3 className="font-bold text-slate-900 dark:text-white text-xs">Audited Grade Deliberation</h3>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-              Audited exam deliberations, department-wide grade validation, and downloadable official transcripts.
-            </p>
-          </div>
         </div>
       </main>
-
-      {/* Clean University Footer */}
-      <footer className="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 py-5 text-center text-xs text-slate-500 dark:text-slate-500">
-        <div className="max-w-7xl mx-auto px-4">
-          <p>&copy; {new Date().getFullYear()} Metropolitan University of Technology &bull; Office of Academic Affairs</p>
-          <p className="mt-0.5 text-[10px] text-slate-400">Accredited by the Ministry of Higher Education & Scientific Research &bull; Bologna Accord Compliant</p>
-        </div>
-      </footer>
     </div>
   );
 };

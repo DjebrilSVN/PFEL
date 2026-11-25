@@ -222,7 +222,7 @@ export const UserProfileView: React.FC = () => {
             </Badge>
           </div>
           <p className="text-sm text-slate-500 mt-0.5">
-            Metropolitan University Official Academic Record & Portal Preferences
+            AADL University Official Academic Record & Portal Preferences
           </p>
         </div>
 
@@ -348,7 +348,7 @@ export const UserProfileView: React.FC = () => {
               )}
               <div className="flex items-center justify-between py-1 border-b">
                 <span className="text-slate-500">Institution:</span>
-                <span className="font-semibold text-slate-900 dark:text-white">Metropolitan Univ.</span>
+                <span className="font-semibold text-slate-900 dark:text-white">AADL University</span>
               </div>
               <div className="flex items-center justify-between py-1">
                 <span className="text-slate-500">Account Status:</span>
@@ -483,7 +483,7 @@ export const UserProfileView: React.FC = () => {
                         type="text"
                         value={firstName}
                         onChange={(e) => setFirstName(e.target.value)}
-                        placeholder="e.g. Mohmoud"
+                        placeholder="First name"
                         className="text-xs h-10"
                         required
                       />
@@ -497,7 +497,7 @@ export const UserProfileView: React.FC = () => {
                         type="text"
                         value={lastName}
                         onChange={(e) => setLastName(e.target.value)}
-                        placeholder="e.g. Zennaki"
+                        placeholder="Last name"
                         className="text-xs h-10"
                         required
                       />
@@ -527,7 +527,7 @@ export const UserProfileView: React.FC = () => {
                         type="text"
                         value={phone}
                         onChange={(e) => setPhone(e.target.value)}
-                        placeholder="+213 (0) 555-0192"
+                        placeholder="Phone number"
                         className="text-xs h-10"
                       />
                     </div>

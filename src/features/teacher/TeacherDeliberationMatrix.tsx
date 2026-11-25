@@ -24,6 +24,7 @@ import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useTeacher } from '@/features/teacher/TeacherContext';
+import { TeacherCourseSelector } from '@/features/teacher/TeacherCourseSelector';
 import { academicService } from '@/services/academicService';
 
 interface StudentDeliberationRow {
@@ -243,42 +244,12 @@ export const TeacherDeliberationMatrix: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Top Multi-Course Switcher Strip */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3 shadow-sm">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <GraduationCap className="h-4 w-4 text-amber-600" />
-            <span className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
-              Deliberation Matrix For:
-            </span>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {courses.map((course) => {
-              const isSelected = course.id === activeCourseId;
-              return (
-                <button
-                  key={course.id}
-                  onClick={() => setActiveCourseId(course.id)}
-                  className={`flex items-center space-x-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all ${
-                    isSelected
-                      ? 'bg-amber-600 text-white shadow-sm shadow-amber-600/20'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-                  }`}
-                >
-                  <span className="font-mono font-bold">{course.code}</span>
-                  <span className="opacity-80 font-normal truncate max-w-[140px] hidden sm:inline">
-                    &bull; {course.title}
-                  </span>
-                  <span className="text-[10px] font-mono bg-black/15 px-1 rounded ml-1">
-                    {course.year}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </div>
+      <TeacherCourseSelector
+        label="Deliberation Matrix For"
+        courses={courses}
+        activeCourseId={activeCourseId}
+        onSelectCourse={setActiveCourseId}
+      />
 
       {/* Deliberation Header */}
       <div className="border-b border-slate-200 dark:border-slate-800 pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">

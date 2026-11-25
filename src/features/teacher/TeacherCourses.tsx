@@ -30,6 +30,8 @@ import {
   User,
   Users,
   Megaphone,
+  Key,
+  Copy,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -55,9 +57,12 @@ const getTodayDateString = () => {
 
 export const TeacherCourses: React.FC = () => {
   const { courses, activeCourse, activeCourseId, setActiveCourseId, createTeacherCourse, deleteTeacherCourse } = useTeacher();
-  const { curricula, getCourseSections, addActivity, updateActivity, deleteActivity, addSection, updateSection, deleteSection, createCourse, deleteCourse, refreshCurriculum } = useCurriculum();
+  const { curricula, getCourseSections, addActivity, updateActivity, deleteActivity, addSection, updateSection, deleteSection, createCourse, updateCourseRequiresKey, deleteCourse, refreshCurriculum } = useCurriculum();
   const { profile } = useAuth();
   const [refreshKey, setRefreshKey] = useState(0);
+  const [courseStageFilter, setCourseStageFilter] = useState<'ALL' | 'L1' | 'L2' | 'L3' | 'M1' | 'M2'>('ALL');
+  const [courseSemFilter, setCourseSemFilter] = useState<'ALL' | 'S1' | 'S2'>('ALL');
+  const [courseSearch, setCourseSearch] = useState('');
 
   useEffect(() => {
     refreshCurriculum();
@@ -141,6 +146,29 @@ export const TeacherCourses: React.FC = () => {
   const [modCredits, setModCredits] = useState('4.0');
   const [modDescription, setModDescription] = useState('');
   const [modColor, setModColor] = useState('from-blue-600 to-indigo-700');
+  const [modRequiresKey, setModRequiresKey] = useState(false);
+  const [modEnrolmentKey, setModEnrolmentKey] = useState('');
+  const [modKeyMaxUses, setModKeyMaxUses] = useState(100);
+  const [modKeyExpiry, setModKeyExpiry] = useState('2026-06-30');
+
+  // Manage Existing Module Enrolment Keys Modal State
+  const [isKeyModalOpen, setIsKeyModalOpen] = useState(false);
+  const [moduleKeys, setModuleKeys] = useState<Array<{
+    id: string;
+    code: string;
+    courseCode: string;
+    courseTitle: string;
+    role: 'Student' | 'Teaching Assistant';
+    maxUses: number;
+    usedCount: number;
+    expiresAt: string;
+    status: 'Active' | 'Exhausted' | 'Revoked';
+  }>>([]);
+  const [keyLoading, setKeyLoading] = useState(false);
+  const [newModuleKeyCode, setNewModuleKeyCode] = useState('');
+  const [newModuleKeyMaxUses, setNewModuleKeyMaxUses] = useState(100);
+  const [newModuleKeyExpiry, setNewModuleKeyExpiry] = useState('2026-06-30');
+  const [copiedModuleKey, setCopiedModuleKey] = useState<string | null>(null);
 
   // Load Departments and Fields on mount
   useEffect(() => {
@@ -522,10 +550,23 @@ export const TeacherCourses: React.FC = () => {
       instructor: teacherName,
       credits: parseFloat(modCredits) || 4.0,
       description: modDescription.trim() || `${cleanCode} curriculum module under ${modProgramName}.`,
-      requiresKey: false,
+      requiresKey: modRequiresKey,
       color: modColor,
       lessonsCount: 12,
     });
+
+    if (modRequiresKey && modEnrolmentKey.trim()) {
+      await academicService.createAccessCodeInDB({
+        code: modEnrolmentKey.trim().toUpperCase(),
+        courseCode: cleanCode,
+        courseTitle: modTitle.trim(),
+        role: 'Student',
+        maxUses: Number(modKeyMaxUses) || 100,
+        expiresAt: modKeyExpiry || '2026-06-30',
+      });
+    }
+    setModRequiresKey(false);
+    setModEnrolmentKey('');
 
     // 3. Create in TeacherContext (shows in teacher's course switcher)
     const teacherCourseData: TeacherCourse = {
@@ -567,50 +608,122 @@ export const TeacherCourses: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Top Multi-Course Switcher Strip */}
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              Assigned Courses:
+      {/* Clean Stage/Semester Filtered Course Selector */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 space-y-3 shadow-xs">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-bold text-slate-500 uppercase tracking-wider mr-1">
+              Modules ({courses.length}):
             </span>
-            {courses.length === 0 && (
-              <span className="text-xs text-slate-400 italic">No courses created yet</span>
-            )}
+            <div className="flex items-center gap-1 flex-wrap">
+              {(['ALL', ...(['L1', 'L2', 'L3', 'M1', 'M2'] as const).filter((yr) => courses.some((c) => c.year === yr))] as const).map((yr) => (
+                <button
+                  key={yr}
+                  type="button"
+                  onClick={() => setCourseStageFilter(yr)}
+                  className={`text-xs px-2.5 py-1 rounded-md font-semibold transition-all ${
+                    courseStageFilter === yr
+                      ? 'bg-amber-600 text-white shadow-xs'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                  }`}
+                >
+                  {yr === 'ALL' ? 'All Years' : yr}
+                </button>
+              ))}
+            </div>
+
+            <span className="text-slate-300 dark:text-slate-700">|</span>
+
+            <div className="flex items-center gap-1">
+              {(['ALL', 'S1', 'S2'] as const).map((sem) => (
+                <button
+                  key={sem}
+                  type="button"
+                  onClick={() => setCourseSemFilter(sem)}
+                  className={`text-xs px-2.5 py-1 rounded-md font-semibold transition-all ${
+                    courseSemFilter === sem
+                      ? 'bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 shadow-xs'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                  }`}
+                >
+                  {sem === 'ALL' ? 'All Semesters' : sem}
+                </button>
+              ))}
+            </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            {courses.map((course) => {
-              const isSelected = course.id === activeCourseId;
-              return (
-                <button
-                  key={course.id}
-                  onClick={() => setActiveCourseId(course.id)}
-                  className={`flex items-center space-x-2 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${isSelected
-                    ? 'bg-amber-600 text-white font-bold shadow-sm'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-                    }`}
-                >
-                  <span>{course.code}</span>
-                  <span className={`text-[10px] font-mono px-1 rounded ${isSelected ? 'bg-amber-700 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300'}`}>
-                    {course.year}-{course.semester}
-                  </span>
-                  <span className="opacity-80 font-normal truncate max-w-[140px] hidden sm:inline">
-                    &bull; {course.title}
-                  </span>
-                </button>
-              );
-            })}
+          <div className="flex items-center gap-2">
+            <Input
+              value={courseSearch}
+              onChange={(e) => setCourseSearch(e.target.value)}
+              placeholder="Filter module code or title..."
+              className="text-xs h-8 w-full sm:w-52 bg-slate-50 dark:bg-slate-950"
+            />
             <Button
               size="sm"
               onClick={() => setIsBuilderMode(true)}
-              className="bg-amber-600 hover:bg-amber-700 text-white text-xs gap-1.5 shadow-sm h-7"
+              className="bg-amber-600 hover:bg-amber-700 text-white text-xs gap-1.5 shadow-sm h-8 shrink-0"
             >
               <PlusCircle className="h-3.5 w-3.5" />
               <span>Create New Module</span>
             </Button>
           </div>
         </div>
+
+        {(() => {
+          const q = courseSearch.trim().toLowerCase();
+          const filteredCourses = courses.filter((c) => {
+            const matchStage = courseStageFilter === 'ALL' || c.year === courseStageFilter;
+            const matchSem = courseSemFilter === 'ALL' || c.semester === courseSemFilter;
+            const matchSearch =
+              !q ||
+              c.code.toLowerCase().includes(q) ||
+              c.title.toLowerCase().includes(q);
+            return matchStage && matchSem && matchSearch;
+          });
+
+          if (courses.length === 0) {
+            return <p className="text-xs text-slate-400 italic py-1">No courses created yet.</p>;
+          }
+
+          if (filteredCourses.length === 0) {
+            return <p className="text-xs text-slate-400 italic py-1">No modules match the selected year/semester filter.</p>;
+          }
+
+          return (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 pt-1">
+              {filteredCourses.map((course) => {
+                const isSelected = course.id === activeCourseId;
+                return (
+                  <button
+                    key={course.id}
+                    type="button"
+                    onClick={() => setActiveCourseId(course.id)}
+                    className={`flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-xs font-medium text-left transition-all border ${
+                      isSelected
+                        ? 'bg-amber-600 border-amber-600 text-white font-bold shadow-sm'
+                        : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:border-amber-300 hover:bg-amber-50/40 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="font-mono font-bold shrink-0">{course.code}</span>
+                      <span className="truncate">{course.title}</span>
+                    </div>
+                    <span
+                      className={`text-[10px] font-mono px-1.5 py-0.5 rounded shrink-0 ${
+                        isSelected
+                          ? 'bg-amber-700 text-white'
+                          : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300'
+                      }`}
+                    >
+                      {course.year}&bull;{course.semester}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })()}
       </div>
 
       {/* Main Content Area: Empty State or Course View */}
@@ -666,6 +779,27 @@ export const TeacherCourses: React.FC = () => {
               </div>
 
               <div className="flex items-center space-x-2 shrink-0">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="text-xs gap-1.5 bg-black/25 hover:bg-black/40 text-white border-white/20 backdrop-blur-sm"
+                  onClick={async () => {
+                    setIsKeyModalOpen(true);
+                    setKeyLoading(true);
+                    const norm = activeCourse.code.toLowerCase().replace(/[^a-z0-9]/g, '');
+                    setNewModuleKeyCode(`${activeCourse.code.replace(/[^a-zA-Z0-9]/g, '')}-S26-${Math.random().toString(36).slice(2, 6).toUpperCase()}`);
+                    try {
+                      const all = await academicService.getAccessCodesFromDB();
+                      setModuleKeys(all.filter((k) => k.courseCode.toLowerCase().replace(/[^a-z0-9]/g, '') === norm));
+                    } finally {
+                      setKeyLoading(false);
+                    }
+                  }}
+                  title="Manage enrolment keys for this module"
+                >
+                  <Key className="h-3.5 w-3.5 text-emerald-300" />
+                  <span className="hidden sm:inline">Enrolment Key</span>
+                </Button>
                 <Button
                   size="sm"
                   variant="outline"
@@ -1212,7 +1346,7 @@ export const TeacherCourses: React.FC = () => {
                 Resource Title *
               </label>
               <Input
-                placeholder="e.g., Lecture 5: Query Optimization Rules"
+                placeholder="Resource title"
                 value={newActivityTitle}
                 onChange={(e) => setNewActivityTitle(e.target.value)}
                 className="text-xs"
@@ -1288,7 +1422,7 @@ export const TeacherCourses: React.FC = () => {
                   <div className="relative">
                     <LinkIcon className="h-3.5 w-3.5 absolute left-2.5 top-2.5 text-slate-400" />
                     <Input
-                      placeholder="https://example.com/lecture.mp4 or YouTube link"
+                      placeholder="Video URL (MP4 or YouTube)"
                       value={videoUrl}
                       onChange={(e) => setVideoUrl(e.target.value)}
                       className="text-xs pl-8"
@@ -1306,7 +1440,7 @@ export const TeacherCourses: React.FC = () => {
                 <div className="relative">
                   <ExternalLink className="h-3.5 w-3.5 absolute left-2.5 top-2.5 text-slate-400" />
                   <Input
-                    placeholder="https://example.com/research-paper"
+                    placeholder="External resource URL"
                     value={videoUrl}
                     onChange={(e) => setVideoUrl(e.target.value)}
                     className="text-xs pl-8"
@@ -1546,7 +1680,7 @@ export const TeacherCourses: React.FC = () => {
               <Input
                 value={editTitle}
                 onChange={(e) => setEditTitle(e.target.value)}
-                placeholder="e.g. Lecture 1: Core Concepts"
+                placeholder="Resource title"
                 className="text-xs"
               />
             </div>
@@ -2010,7 +2144,7 @@ export const TeacherCourses: React.FC = () => {
                 <Input
                   value={modCode}
                   onChange={(e) => setModCode(e.target.value)}
-                  placeholder="e.g. CS 401"
+                  placeholder="Module code"
                   className="text-xs h-9 font-mono uppercase"
                   required
                 />
@@ -2023,7 +2157,7 @@ export const TeacherCourses: React.FC = () => {
                 <Input
                   value={modTitle}
                   onChange={(e) => setModTitle(e.target.value)}
-                  placeholder="e.g. Advanced Distributed Systems & Cloud"
+                  placeholder="Module title"
                   className="text-xs h-9"
                   required
                 />
@@ -2077,6 +2211,81 @@ export const TeacherCourses: React.FC = () => {
               />
             </div>
 
+            {/* Optional Enrolment Key on Creation */}
+            <div className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 space-y-2.5">
+              <label className="flex items-center justify-between gap-2 cursor-pointer">
+                <span className="flex items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-200">
+                  <Key className="h-3.5 w-3.5 text-emerald-600" />
+                  <span>Require Enrolment Key (Optional)</span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={modRequiresKey}
+                  onChange={(e) => {
+                    const checked = e.target.checked;
+                    setModRequiresKey(checked);
+                    if (checked && !modEnrolmentKey.trim()) {
+                      const prefix = (modCode.trim() || 'MOD').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+                      setModEnrolmentKey(`${prefix}-S26-${Math.random().toString(36).slice(2, 6).toUpperCase()}`);
+                    }
+                  }}
+                  className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                />
+              </label>
+              {modRequiresKey && (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
+                  <div className="sm:col-span-3">
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+                        Enrolment Key Code *
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const prefix = (modCode.trim() || 'MOD').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+                          setModEnrolmentKey(`${prefix}-S26-${Math.random().toString(36).slice(2, 6).toUpperCase()}`);
+                        }}
+                        className="text-[10px] text-emerald-600 hover:underline flex items-center gap-1"
+                      >
+                        <Sparkles className="h-3 w-3" />
+                        <span>Generate Random</span>
+                      </button>
+                    </div>
+                    <Input
+                      value={modEnrolmentKey}
+                      onChange={(e) => setModEnrolmentKey(e.target.value.toUpperCase())}
+                      placeholder="Enter or generate key code"
+                      className="text-xs h-8 font-mono uppercase font-bold"
+                      required={modRequiresKey}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">
+                      Max Uses
+                    </label>
+                    <Input
+                      type="number"
+                      min={1}
+                      value={modKeyMaxUses}
+                      onChange={(e) => setModKeyMaxUses(Number(e.target.value) || 1)}
+                      className="text-xs h-8 font-mono"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">
+                      Expiration Date
+                    </label>
+                    <Input
+                      type="date"
+                      value={modKeyExpiry}
+                      onChange={(e) => setModKeyExpiry(e.target.value)}
+                      className="text-xs h-8 font-mono"
+                    />
+                  </div>
+                </div>
+              )}
+            </div>
+
             <DialogFooter className="pt-2">
               <Button
                 type="button"
@@ -2120,6 +2329,200 @@ export const TeacherCourses: React.FC = () => {
         department={activeCourse?.department}
         onConfirm={handleConfirmDeleteModule}
       />
+
+      {/* MANAGE MODULE ENROLMENT KEYS DIALOG */}
+      <Dialog open={isKeyModalOpen} onOpenChange={setIsKeyModalOpen}>
+        <DialogContent className="sm:max-w-lg max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-base font-bold flex items-center gap-2">
+              <Key className="h-5 w-5 text-emerald-600" />
+              <span>Module Enrolment Keys &bull; {activeCourse?.code}</span>
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              Generate, copy, or revoke self-enrolment keys for {activeCourse?.title}.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2 text-xs">
+            {/* Add / Generate New Key */}
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!newModuleKeyCode.trim() || !activeCourse) return;
+                setKeyLoading(true);
+                const res = await academicService.createAccessCodeInDB({
+                  code: newModuleKeyCode.trim().toUpperCase(),
+                  courseCode: activeCourse.code,
+                  courseTitle: activeCourse.title,
+                  role: 'Student',
+                  maxUses: Number(newModuleKeyMaxUses) || 100,
+                  expiresAt: newModuleKeyExpiry || '2026-06-30',
+                });
+                if (res.success && res.data) {
+                  setModuleKeys((prev) => [res.data, ...prev]);
+                  updateCourseRequiresKey(activeCourse.id, true);
+                  setNewModuleKeyCode(`${activeCourse.code.replace(/[^a-zA-Z0-9]/g, '')}-S26-${Math.random().toString(36).slice(2, 6).toUpperCase()}`);
+                }
+                setKeyLoading(false);
+              }}
+              className="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900/50 space-y-2.5"
+            >
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-slate-700 dark:text-slate-200">
+                  Add New Enrolment Key
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const prefix = (activeCourse?.code || 'MOD').replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+                    setNewModuleKeyCode(`${prefix}-S26-${Math.random().toString(36).slice(2, 6).toUpperCase()}`);
+                  }}
+                  className="text-[11px] text-emerald-600 hover:underline flex items-center gap-1"
+                >
+                  <Sparkles className="h-3 w-3" />
+                  <span>Generate Random</span>
+                </button>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                <div className="sm:col-span-3">
+                  <Input
+                    value={newModuleKeyCode}
+                    onChange={(e) => setNewModuleKeyCode(e.target.value.toUpperCase())}
+                    placeholder="Enter or generate key code"
+                    className="text-xs h-8 font-mono uppercase font-bold bg-white dark:bg-slate-900"
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] text-slate-500 block mb-0.5">Max Uses</label>
+                  <Input
+                    type="number"
+                    min={1}
+                    value={newModuleKeyMaxUses}
+                    onChange={(e) => setNewModuleKeyMaxUses(Number(e.target.value) || 1)}
+                    className="text-xs h-8 font-mono bg-white dark:bg-slate-900"
+                  />
+                </div>
+                <div>
+                  <label className="text-[10px] text-slate-500 block mb-0.5">Expires</label>
+                  <Input
+                    type="date"
+                    value={newModuleKeyExpiry}
+                    onChange={(e) => setNewModuleKeyExpiry(e.target.value)}
+                    className="text-xs h-8 font-mono bg-white dark:bg-slate-900"
+                  />
+                </div>
+                <div className="flex items-end">
+                  <Button
+                    type="submit"
+                    size="sm"
+                    disabled={keyLoading}
+                    className="w-full h-8 bg-emerald-600 hover:bg-emerald-700 text-white text-xs"
+                  >
+                    Publish Key
+                  </Button>
+                </div>
+              </div>
+            </form>
+
+            {/* Existing Keys for This Module */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-slate-700 dark:text-slate-300">
+                  Existing Keys ({moduleKeys.length})
+                </span>
+              </div>
+              {keyLoading && moduleKeys.length === 0 ? (
+                <div className="py-6 text-center text-slate-400">Loading keys...</div>
+              ) : moduleKeys.length === 0 ? (
+                <div className="py-6 text-center text-slate-400 border border-dashed rounded-lg">
+                  No enrolment keys configured for this module yet.
+                </div>
+              ) : (
+                <div className="divide-y divide-slate-100 dark:divide-slate-800 border rounded-lg overflow-hidden">
+                  {moduleKeys.map((k) => (
+                    <div key={k.id} className="p-2.5 flex items-center justify-between gap-2 bg-white dark:bg-slate-900">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono font-bold text-slate-900 dark:text-white">{k.code}</span>
+                          <Badge
+                            variant="outline"
+                            className={`text-[10px] ${
+                              k.status === 'Active'
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : 'bg-slate-100 text-slate-500 border-slate-200'
+                            }`}
+                          >
+                            {k.status}
+                          </Badge>
+                        </div>
+                        <div className="text-[10px] text-slate-500 mt-0.5 font-mono">
+                          Uses: {k.usedCount}/{k.maxUses} &bull; Expires: {k.expiresAt}
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1 shrink-0">
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghost"
+                          className="h-7 w-7 text-slate-500 hover:text-blue-600"
+                          title="Copy key"
+                          onClick={() => {
+                            navigator.clipboard.writeText(k.code);
+                            setCopiedModuleKey(k.id);
+                            setTimeout(() => setCopiedModuleKey(null), 1500);
+                          }}
+                        >
+                          {copiedModuleKey === k.id ? <Check className="h-3.5 w-3.5 text-emerald-600" /> : <Copy className="h-3.5 w-3.5" />}
+                        </Button>
+                        {k.status === 'Active' && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            className="h-7 px-2 text-[10px] text-amber-600 hover:text-amber-700"
+                            onClick={async () => {
+                              await academicService.revokeAccessCodeInDB(k.id);
+                              setModuleKeys((prev) =>
+                                prev.map((item) => (item.id === k.id ? { ...item, status: 'Revoked' } : item))
+                              );
+                            }}
+                          >
+                            Revoke
+                          </Button>
+                        )}
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghost"
+                          className="h-7 w-7 text-slate-400 hover:text-red-600"
+                          title="Delete key"
+                          onClick={async () => {
+                            await academicService.deleteAccessCodeInDB(k.id);
+                            const remaining = moduleKeys.filter((item) => item.id !== k.id);
+                            setModuleKeys(remaining);
+                            if (activeCourse && remaining.filter((r) => r.status === 'Active').length === 0) {
+                              updateCourseRequiresKey(activeCourse.id, false);
+                            }
+                          }}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button type="button" variant="outline" size="sm" onClick={() => setIsKeyModalOpen(false)} className="text-xs">
+              Close
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

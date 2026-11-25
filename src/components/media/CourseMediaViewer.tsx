@@ -895,7 +895,7 @@ export const CourseMediaViewer: React.FC<CourseMediaViewerProps> = ({
                               <div className="relative">
                                 <Search className="h-3.5 w-3.5 absolute left-2.5 top-2.5 text-slate-400" />
                                 <Input
-                                  placeholder="Type classmate name or student ID (e.g. zai, Houcine Zair, MUT-2026)..."
+                                  placeholder="Search classmate by name or student ID..."
                                   value={classmateSearch}
                                   onChange={(e) => setClassmateSearch(e.target.value)}
                                   className="text-xs pl-8 bg-white dark:bg-slate-900"

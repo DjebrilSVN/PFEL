@@ -103,7 +103,7 @@ export const AuthModal: React.FC = () => {
             <School className="h-5 w-5 text-blue-400" />
           </div>
           <DialogTitle className="text-lg font-bold text-white">
-            Metropolitan University Portal
+            AADL University Portal
           </DialogTitle>
           <DialogDescription className="text-xs text-slate-400 mt-1">
             Official Higher Education Academic LMS & Deliberation Platform
@@ -168,7 +168,7 @@ export const AuthModal: React.FC = () => {
                   <Mail className="h-4 w-4 text-slate-400 absolute left-2.5 top-2.5" />
                   <Input
                     type="email"
-                    placeholder="student@university.edu"
+                    placeholder="Institutional email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="pl-8 text-xs"
@@ -231,7 +231,7 @@ export const AuthModal: React.FC = () => {
                   <User className="h-4 w-4 text-slate-400 absolute left-2.5 top-2.5" />
                   <Input
                     type="text"
-                    placeholder="e.g., Alex Morgan"
+                    placeholder="Full name"
                     value={fullName}
                     onChange={(e) => setFullName(e.target.value)}
                     className="pl-8 text-xs"
@@ -248,7 +248,7 @@ export const AuthModal: React.FC = () => {
                   <Mail className="h-4 w-4 text-slate-400 absolute left-2.5 top-2.5" />
                   <Input
                     type="email"
-                    placeholder="alex.morgan@university.edu"
+                    placeholder="Institutional email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="pl-8 text-xs"
@@ -320,7 +320,7 @@ export const AuthModal: React.FC = () => {
                     <KeyRound className="h-4 w-4 text-slate-400 absolute left-2.5 top-2.5" />
                     <Input
                       type="text"
-                      placeholder="e.g. REG-2026-CS-SPRING-KEY"
+                      placeholder="Registration key"
                       value={accessCode}
                       onChange={(e) => setAccessCode(e.target.value)}
                       className="pl-8 text-xs font-mono"

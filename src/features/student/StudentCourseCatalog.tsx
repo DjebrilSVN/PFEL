@@ -803,7 +803,7 @@ export const StudentCourseCatalog: React.FC = () => {
                     Course Enrolment Key (Required):
                   </label>
                   <Input
-                    placeholder="Enter key e.g. CS405-SPRING26"
+                    placeholder="Enter enrolment key"
                     value={enrolmentKeyInput}
                     onChange={(e) => setEnrolmentKeyInput(e.target.value)}
                     className="text-xs font-mono"

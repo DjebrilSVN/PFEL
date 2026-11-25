@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { academicService } from '@/services/academicService';
+import { academicService, LICENCE_MASTER_MODULE_SEEDS } from '@/services/academicService';
 import { useAuth } from '@/context/AuthContext';
 
 export interface TeacherCourse {
@@ -80,11 +80,12 @@ interface TeacherContextType {
 const TeacherContext = createContext<TeacherContextType | undefined>(undefined);
 
 const DEFAULT_SEEDED_TEACHER_ID = '0f595f41-ae26-4927-9c52-47f30787d966';
-const SEEDED_COURSE_IDS = new Set(['cs302', 'cs405', 'swe201']);
+const SEEDED_COURSE_IDS = new Set(LICENCE_MASTER_MODULE_SEEDS.filter((m) => m.degreeStage === 'licence').map((m) => m.id));
+const MASTER_SEED_COURSE_IDS = new Set(LICENCE_MASTER_MODULE_SEEDS.filter((m) => m.degreeStage === 'master').map((m) => m.id));
 const getTeacherCoursesStorageKey = (tid: string) =>
-  tid ? `pfel_teacher_courses_v3_${tid}` : 'pfel_teacher_courses_anon';
+  tid ? `pfel_teacher_courses_v4_${tid}` : 'pfel_teacher_courses_anon';
 const getTeacherActiveStorageKey = (tid: string) =>
-  tid ? `pfel_teacher_active_v3_${tid}` : 'pfel_teacher_active_anon';
+  tid ? `pfel_teacher_active_v4_${tid}` : 'pfel_teacher_active_anon';
 
 export const TeacherProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { profile, user } = useAuth();
@@ -95,6 +96,8 @@ export const TeacherProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const isSeededPrimaryTeacher =
     currentTeacherId === DEFAULT_SEEDED_TEACHER_ID ||
     currentTeacherEmail === 'djebrilchennoufi2005@gmail.com';
+  const isBendahmanMasterTeacher =
+    currentTeacherEmail === 'djebrilcoursera@gmail.com';
 
   const [courses, setCourses] = useState<TeacherCourse[]>(() => {
     try {
@@ -221,6 +224,12 @@ export const TeacherProvider: React.FC<{ children: React.ReactNode }> = ({ child
         }
         const normCode = c.code?.toLowerCase().replace(/[^a-z0-9]/g, '');
         const cleanCId = c.id.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (isSeededPrimaryTeacher) {
+          return !MASTER_SEED_COURSE_IDS.has(cleanCId);
+        }
+        if (isBendahmanMasterTeacher && MASTER_SEED_COURSE_IDS.has(cleanCId)) {
+          return true;
+        }
         if (
           !isSeededPrimaryTeacher &&
           SEEDED_COURSE_IDS.has(cleanCId) &&
@@ -230,7 +239,6 @@ export const TeacherProvider: React.FC<{ children: React.ReactNode }> = ({ child
           return false;
         }
         const isOwnedByTeacher =
-          isSeededPrimaryTeacher ||
           c.leadTeacherId === currentTeacherId ||
           assignedModuleCodes.has(normCode) ||
           assignedModuleCodes.has(cleanCId);
@@ -333,6 +341,37 @@ export const TeacherProvider: React.FC<{ children: React.ReactNode }> = ({ child
           ownerId: currentTeacherId,
         });
       });
+
+      // Ensure Zennaki has all 18 Licence modules (L1-L3) and Bendahman has all 12 Master modules (M1-M2)
+      if (isSeededPrimaryTeacher || isBendahmanMasterTeacher) {
+        const targetStage = isSeededPrimaryTeacher ? 'licence' : 'master';
+        LICENCE_MASTER_MODULE_SEEDS.filter((m) => m.degreeStage === targetStage).forEach((m) => {
+          if (!mergedMap.has(m.id)) {
+            const courseSubs = subs.filter((s) => s.courseId === m.id);
+            const pending = courseSubs.filter((s) => s.status === 'Needs Grading').length;
+            const graded = courseSubs.filter((s) => s.status === 'Graded');
+            const avg =
+              graded.length > 0
+                ? graded.reduce((acc, s) => acc + (parseFloat(s.currentGrade) || 0), 0) / graded.length
+                : 0;
+            mergedMap.set(m.id, {
+              id: m.id,
+              code: m.code,
+              title: m.name,
+              year: m.level,
+              semester: m.semester,
+              term: m.semester === 'S1' ? 'Fall 2025' : 'Spring 2026',
+              department: 'Department of Computer Science',
+              enrolledStudents: academicService.getEnrolledStudentCount(m.id),
+              pendingGradingCount: pending,
+              classAverage: Number(avg.toFixed(1)),
+              topicsCount: 0,
+              color: m.color,
+              ownerId: currentTeacherId,
+            });
+          }
+        });
+      }
 
       setCourses(Array.from(mergedMap.values()));
     });

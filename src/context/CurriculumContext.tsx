@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { academicService } from '@/services/academicService';
+import { academicService, LICENCE_MASTER_MODULE_SEEDS } from '@/services/academicService';
 import { useAuth } from '@/context/AuthContext';
 
 export interface Activity {
@@ -72,53 +72,21 @@ export const isMockCourse = (c: any): boolean => {
   );
 };
 
-export const MASTER_COURSES: MasterCourse[] = [
-  {
-    id: 'cs302',
-    code: 'CS 302',
-    title: 'Database Management Systems',
-    department: 'Department of Computer Science',
-    year: 'L3',
-    semester: 'S2',
-    term: 'Spring 2026',
-    instructor: 'Dr. Djebril Chennoufi',
-    credits: 4.0,
-    description: 'Relational algebra, SQL optimization, B+ trees, schema normalization (3NF/BCNF), transactions and concurrency control.',
-    requiresKey: false,
-    color: 'from-blue-600 to-indigo-700',
-    lessonsCount: 14,
-  },
-  {
-    id: 'cs405',
-    code: 'CS 405',
-    title: 'Distributed Cloud Architectures',
-    department: 'Department of Computer Science',
-    year: 'M1',
-    semester: 'S2',
-    term: 'Spring 2026',
-    instructor: 'Dr. Djebril Chennoufi',
-    credits: 4.0,
-    description: 'Consensus protocols (Raft/Paxos), microservices, CAP theorem, eventual consistency, and container orchestration.',
-    requiresKey: true,
-    color: 'from-indigo-600 to-purple-700',
-    lessonsCount: 16,
-  },
-  {
-    id: 'swe201',
-    code: 'SWE 201',
-    title: 'Software Engineering & Architecture',
-    department: 'Department of Computer Science',
-    year: 'L3',
-    semester: 'S1',
-    term: 'Fall 2025',
-    instructor: 'Dr. Djebril Chennoufi',
-    credits: 3.0,
-    description: 'Software development lifecycle, clean architecture, GoF design patterns, unit testing, and CI/CD pipelines.',
-    requiresKey: false,
-    color: 'from-sky-600 to-cyan-700',
-    lessonsCount: 12,
-  },
-];
+export const MASTER_COURSES: MasterCourse[] = LICENCE_MASTER_MODULE_SEEDS.map((m) => ({
+  id: m.id,
+  code: m.code,
+  title: m.name,
+  department: 'Department of Computer Science',
+  year: m.level,
+  semester: m.semester,
+  term: m.semester === 'S1' ? 'Fall 2025' : 'Spring 2026',
+  instructor: m.ownerName,
+  credits: m.credits,
+  description: `${m.name} (${m.level} • ${m.semester}).`,
+  requiresKey: Boolean(m.requiresKey),
+  color: m.color,
+  lessonsCount: 0,
+}));
 
 export const INITIAL_CURRICULA: Record<string, Section[]> = {};
 
@@ -131,7 +99,7 @@ const sanitizeActivity = (act: Activity): Activity => {
         const parsed = JSON.parse(raw);
         if (parsed[act.id] != null) views = Number(parsed[act.id]);
       }
-    } catch {}
+    } catch { }
   }
   if (!views && act.status === 'Published') {
     let hash = 0;
@@ -198,6 +166,7 @@ interface CurriculumContextType {
   getCourseById: (courseId: string) => MasterCourse | undefined;
   getCourseSections: (courseId: string) => Section[];
   createCourse: (data: Omit<MasterCourse, 'id' | 'progress'> & { id?: string }) => MasterCourse;
+  updateCourseRequiresKey: (courseId: string, requiresKey: boolean) => void;
   deleteCourse: (courseId: string) => void;
   addActivity: (courseId: string, sectionId: string, activity: Omit<Activity, 'id'>) => Promise<Activity>;
   updateActivity: (
@@ -252,7 +221,13 @@ export const CurriculumProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
           const sanitized = parsed.filter((c: any) => !isMockCourse(c));
-          if (sanitized.length > 0) return sanitized;
+          const mergedMap = new Map<string, MasterCourse>();
+          MASTER_COURSES.forEach((mc) => mergedMap.set(mc.id.toLowerCase(), mc));
+          sanitized.forEach((sc: MasterCourse) => {
+            const key = sc.id.toLowerCase();
+            if (!mergedMap.has(key)) mergedMap.set(key, sc);
+          });
+          return Array.from(mergedMap.values());
         }
       }
     } catch {
@@ -270,7 +245,7 @@ export const CurriculumProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         'pfel_lms_enrolled_courses_v15_real',
         'pfel_lms_enrolled_courses_anon',
       ].forEach((k) => {
-        try { localStorage.removeItem(k); } catch {}
+        try { localStorage.removeItem(k); } catch { }
       });
 
       if (currentUserId) {
@@ -298,9 +273,9 @@ export const CurriculumProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         'pfel_lms_enrolled_courses_v15_real',
         'pfel_lms_enrolled_courses_anon',
       ].forEach((k) => {
-        try { localStorage.removeItem(k); } catch {}
+        try { localStorage.removeItem(k); } catch { }
       });
-    } catch {}
+    } catch { }
 
     if (!currentUserId) {
       setEnrolledIds(new Set());
@@ -324,19 +299,88 @@ export const CurriculumProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       setEnrolledIds(new Set());
     }
 
-    // Sync persisted enrollments from Supabase database for this user
-    academicService.getStudentEnrolledCourseIdsFromDB(currentUserId).then((dbIds) => {
-      if (dbIds && dbIds.length > 0) {
-        setEnrolledIds((prev) => {
-          const next = new Set(prev);
-          dbIds.forEach((id) => {
-            if (!isMockCourse(id)) next.add(id);
+    // Sync persisted enrollments from Supabase database for this user (non-students or when no year is assigned)
+    const hasAssignedYear = profile?.role === 'student' && /\b(L1|L2|L3|M1|M2)\b/i.test(profile?.level || '');
+    if (!hasAssignedYear) {
+      academicService.getStudentEnrolledCourseIdsFromDB(currentUserId).then((dbIds) => {
+        if (dbIds && dbIds.length > 0) {
+          setEnrolledIds((prev) => {
+            const next = new Set(prev);
+            dbIds.forEach((id) => {
+              if (!isMockCourse(id)) next.add(id);
+            });
+            return next;
           });
-          return next;
-        });
+        }
+      });
+    }
+  }, [currentUserId, profile?.role, profile?.level]);
+
+  // Auto-enroll students in all modules matching their assigned academic year (and unenroll from all others)
+  useEffect(() => {
+    if (!currentUserId || profile?.role !== 'student') return;
+    const yearMatch = (profile?.level || '').match(/\b(L1|L2|L3|M1|M2)\b/i);
+    if (!yearMatch) return;
+
+    const studentYear = yearMatch[1].toUpperCase();
+    const semMatch = (profile?.level || '').match(/\b(S1|S2)\b/i);
+    const studentSemester = semMatch ? semMatch[1].toUpperCase() : '';
+    const normDept = (d?: string) => (d || '').trim().toLowerCase().replace(/^department of\s+/i, '');
+    const studentDept = normDept(profile?.department);
+    const validCourses = coursesList.filter((c) => !isMockCourse(c));
+    if (validCourses.length === 0) return;
+
+    const manualSet = new Set(academicService.getManualTeacherEnrollments(currentUserId));
+    const exclusionSet = new Set(academicService.getManualTeacherExclusions(currentUserId));
+    const matchingCourses = validCourses.filter((c) => {
+      const cleanId = c.id.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const codeClean = c.code.toLowerCase().replace(/[^a-z0-9]/g, '');
+      if (exclusionSet.has(cleanId) || exclusionSet.has(codeClean)) {
+        return false;
       }
+      if (manualSet.has(cleanId) || manualSet.has(codeClean)) {
+        return true;
+      }
+      const sameYear = (c.year || '').toUpperCase() === studentYear;
+      const sameSem = !studentSemester || (c.semester || '').toUpperCase() === studentSemester;
+      const courseDept = normDept(c.department);
+      const sameDept = !studentDept || !courseDept || courseDept === studentDept;
+      return sameYear && sameSem && sameDept;
     });
-  }, [currentUserId]);
+    const nonMatchingCourses = validCourses.filter((c) => !matchingCourses.some((m) => m.id === c.id));
+
+    const nextIds = new Set<string>();
+    matchingCourses.forEach((c) => {
+      const cleanId = c.id.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const codeClean = c.code.toLowerCase().replace(/[^a-z0-9]/g, '');
+      const norm = normalizeCourseKey(c.id);
+      if (norm) nextIds.add(norm);
+      if (cleanId) nextIds.add(cleanId);
+      if (codeClean) nextIds.add(codeClean);
+      if (c.id) nextIds.add(c.id);
+    });
+
+    setEnrolledIds(nextIds);
+
+    let cancelled = false;
+    (async () => {
+      try {
+        await Promise.all([
+          ...matchingCourses.map((c) => academicService.enrolStudent(c.id, undefined, currentUserId)),
+          ...nonMatchingCourses.map((c) => academicService.unenrolStudent(c.id, currentUserId)),
+        ]);
+        if (!cancelled) {
+          try {
+            window.dispatchEvent(new CustomEvent('pfel_enrollments_updated'));
+          } catch { }
+        }
+      } catch { }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [currentUserId, profile?.role, profile?.level, profile?.department, coursesList]);
 
   const [curricula, setCurricula] = useState<Record<string, Section[]>>(() => {
     try {
@@ -361,7 +405,7 @@ export const CurriculumProvider: React.FC<{ children: React.ReactNode }> = ({ ch
   const [completedItems, setCompletedItems] = useState<Record<string, boolean>>(() => {
     try {
       // Purge legacy shared completion key so previous accounts' checkmarks never leak into new accounts
-      try { localStorage.removeItem(COMPLETED_KEY); } catch {}
+      try { localStorage.removeItem(COMPLETED_KEY); } catch { }
       if (currentUserId) {
         const saved = localStorage.getItem(getCompletedStorageKey(currentUserId));
         if (saved) {
@@ -376,7 +420,7 @@ export const CurriculumProvider: React.FC<{ children: React.ReactNode }> = ({ ch
 
   // Reload user-specific completed items whenever user identity changes
   useEffect(() => {
-    try { localStorage.removeItem(COMPLETED_KEY); } catch {}
+    try { localStorage.removeItem(COMPLETED_KEY); } catch { }
     if (!currentUserId) {
       setCompletedItems({});
       return;
@@ -387,7 +431,7 @@ export const CurriculumProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         setCompletedItems(JSON.parse(saved));
         return;
       }
-    } catch {}
+    } catch { }
     setCompletedItems({});
   }, [currentUserId]);
 
@@ -496,14 +540,29 @@ export const CurriculumProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     );
 
     if (course?.requiresKey) {
-      if (!enrollmentKey || !enrollmentKey.trim()) {
+      const enteredKey = (enrollmentKey || '').trim().toUpperCase();
+      if (!enteredKey) {
         return { success: false, message: 'This course requires an institutional enrolment key.' };
       }
-      if (
-        enrollmentKey.trim() !== 'CS405-SPRING26' &&
-        enrollmentKey.trim() !== 'REG-2026-CS-SPRING-KEY'
-      ) {
-        return { success: false, message: 'Invalid enrolment key. Please verify with your department.' };
+      const isLegacyMasterKey =
+        enteredKey === 'CS405-SPRING26' || enteredKey === 'REG-2026-CS-SPRING-KEY';
+      if (!isLegacyMasterKey) {
+        try {
+          const allKeys = await academicService.getAccessCodesFromDB();
+          const courseNorm = course.code.toLowerCase().replace(/[^a-z0-9]/g, '');
+          const matchedKey = allKeys.find(
+            (k) =>
+              k.code.trim().toUpperCase() === enteredKey &&
+              k.status === 'Active' &&
+              k.usedCount < k.maxUses &&
+              k.courseCode.toLowerCase().replace(/[^a-z0-9]/g, '') === courseNorm
+          );
+          if (!matchedKey) {
+            return { success: false, message: 'Invalid or expired enrolment key. Please verify with your instructor.' };
+          }
+        } catch {
+          return { success: false, message: 'Invalid enrolment key. Please verify with your department.' };
+        }
       }
     }
 
@@ -520,7 +579,7 @@ export const CurriculumProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       if (courseId) next.add(courseId);
       return next;
     });
-    try { window.dispatchEvent(new CustomEvent('pfel_enrollments_updated')); } catch {}
+    try { window.dispatchEvent(new CustomEvent('pfel_enrollments_updated')); } catch { }
 
     return { success: true, message: res.message || 'Enrolled successfully!' };
   };
@@ -540,7 +599,7 @@ export const CurriculumProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       next.delete(courseId);
       return next;
     });
-    try { window.dispatchEvent(new CustomEvent('pfel_enrollments_updated')); } catch {}
+    try { window.dispatchEvent(new CustomEvent('pfel_enrollments_updated')); } catch { }
   };
 
   const getCourseProgress = (courseId: string): number => {
@@ -1022,7 +1081,7 @@ export const CurriculumProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       const parsed = raw ? JSON.parse(raw) : {};
       parsed[activityId] = (parsed[activityId] || 0) + 1;
       localStorage.setItem('pfel_lms_activity_views_v1', JSON.stringify(parsed));
-    } catch {}
+    } catch { }
 
     setCurricula((prev) => {
       const courseSections = prev[cleanId] || prev[courseId] || [];
@@ -1046,7 +1105,7 @@ export const CurriculumProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
         window.dispatchEvent(new CustomEvent('pfel_curriculum_updated'));
-      } catch {}
+      } catch { }
       return next;
     });
   };
@@ -1083,6 +1142,19 @@ export const CurriculumProvider: React.FC<{ children: React.ReactNode }> = ({ ch
       progress: getCourseProgress(c.id),
     }));
 
+  const updateCourseRequiresKey = (courseId: string, requiresKey: boolean) => {
+    const normTarget = courseId.toLowerCase().replace(/[^a-z0-9]/g, '');
+    setCoursesList((prev) =>
+      prev.map((c) => {
+        const cNorm = c.code.toLowerCase().replace(/[^a-z0-9]/g, '');
+        if (c.id === courseId || c.id.toLowerCase() === normTarget || cNorm === normTarget) {
+          return { ...c, requiresKey };
+        }
+        return c;
+      })
+    );
+  };
+
   return (
     <CurriculumContext.Provider
       value={{
@@ -1096,6 +1168,7 @@ export const CurriculumProvider: React.FC<{ children: React.ReactNode }> = ({ ch
         getCourseById,
         getCourseSections,
         createCourse,
+        updateCourseRequiresKey,
         deleteCourse,
         addActivity,
         updateActivity,

@@ -46,6 +46,8 @@ interface CourseOption {
   id: string;
   code: string;
   title: string;
+  level?: string;
+  semester?: string;
 }
 
 export const AdminAccessKeys: React.FC = () => {
@@ -59,6 +61,8 @@ export const AdminAccessKeys: React.FC = () => {
   const [isGenerateModalOpen, setIsGenerateModalOpen] = useState(false);
   const [newKeyCode, setNewKeyCode] = useState('');
   const [selectedCourseId, setSelectedCourseId] = useState('');
+  const [coursePickerSearch, setCoursePickerSearch] = useState('');
+  const [coursePickerStage, setCoursePickerStage] = useState<'ALL' | 'L1' | 'L2' | 'L3' | 'M1' | 'M2'>('ALL');
   const [newKeyRole, setNewKeyRole] = useState<'Student' | 'Teaching Assistant'>('Student');
   const [newKeyMaxUses, setNewKeyMaxUses] = useState(100);
   const [newKeyExpiry, setNewKeyExpiry] = useState('2026-06-30');
@@ -67,15 +71,22 @@ export const AdminAccessKeys: React.FC = () => {
   const loadData = async () => {
     setIsLoading(true);
     try {
-      const [keysData, coursesData] = await Promise.all([
+      const [keysData, modulesData] = await Promise.all([
         academicService.getAccessCodesFromDB(),
-        academicService.getCoursesFromDB(),
+        academicService.getModules(),
       ]);
       setKeys(keysData);
-      setCourses(coursesData);
-      if (coursesData.length > 0) {
-        setSelectedCourseId(coursesData[0].id);
-        setNewKeyCode(`${coursesData[0].code.replace(/[^a-zA-Z0-9]/g, '')}-S26-${Math.random().toString(36).slice(2, 6).toUpperCase()}`);
+      const mappedCourses: CourseOption[] = modulesData.map((m) => ({
+        id: m.id,
+        code: m.code,
+        title: m.name,
+        level: m.level,
+        semester: m.semester,
+      }));
+      setCourses(mappedCourses);
+      if (mappedCourses.length > 0) {
+        setSelectedCourseId(mappedCourses[0].id);
+        setNewKeyCode(`${mappedCourses[0].code.replace(/[^a-zA-Z0-9]/g, '')}-S26-${Math.random().toString(36).slice(2, 6).toUpperCase()}`);
       }
     } catch (e) {
       console.warn('Failed to load access keys data:', e);
@@ -350,26 +361,96 @@ export const AdminAccessKeys: React.FC = () => {
 
             <div className="space-y-3.5 py-3 text-xs">
               <div>
-                <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                  Target Course / Module *
-                </label>
-                <select
-                  value={selectedCourseId}
-                  onChange={(e) => {
-                    setSelectedCourseId(e.target.value);
-                    const selected = courses.find((c) => c.id === e.target.value);
-                    if (selected) {
-                      setNewKeyCode(`${selected.code.replace(/[^a-zA-Z0-9]/g, '')}-S26-${Math.random().toString(36).slice(2, 6).toUpperCase()}`);
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="font-semibold text-slate-700 dark:text-slate-300">
+                    Target Course / Module *
+                  </label>
+                  <span className="text-[10px] font-mono text-slate-400">
+                    {courses.length} modules
+                  </span>
+                </div>
+
+                {/* Stage filter pills + search */}
+                <div className="space-y-2 mb-2">
+                  <div className="flex flex-wrap gap-1">
+                    {(['ALL', 'L1', 'L2', 'L3', 'M1', 'M2'] as const).map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => setCoursePickerStage(st)}
+                        className={`px-2 py-0.5 rounded text-[10px] font-semibold transition-colors ${
+                          coursePickerStage === st
+                            ? 'bg-emerald-600 text-white'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                        }`}
+                      >
+                        {st === 'ALL' ? 'All' : st}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="relative">
+                    <Search className="h-3.5 w-3.5 absolute left-2.5 top-2 text-slate-400" />
+                    <Input
+                      value={coursePickerSearch}
+                      onChange={(e) => setCoursePickerSearch(e.target.value)}
+                      placeholder="Filter module code or title..."
+                      className="text-xs h-7.5 pl-8 bg-slate-50 dark:bg-slate-950"
+                    />
+                  </div>
+                </div>
+
+                {/* Scrollable module list */}
+                <div className="max-h-40 overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-700 divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900">
+                  {(() => {
+                    const cq = coursePickerSearch.trim().toLowerCase();
+                    const filteredCourses = courses.filter((c) => {
+                      const matchStage = coursePickerStage === 'ALL' || c.level === coursePickerStage;
+                      const matchQ =
+                        !cq ||
+                        c.code.toLowerCase().includes(cq) ||
+                        c.title.toLowerCase().includes(cq);
+                      return matchStage && matchQ;
+                    });
+                    if (filteredCourses.length === 0) {
+                      return (
+                        <div className="py-4 text-center text-[11px] text-slate-400">
+                          No modules match your filter.
+                        </div>
+                      );
                     }
-                  }}
-                  className="w-full text-xs h-8 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-900 dark:text-slate-100"
-                >
-                  {courses.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.code} &bull; {c.title}
-                    </option>
-                  ))}
-                </select>
+                    return filteredCourses.map((c) => {
+                      const isSel = c.id === selectedCourseId;
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => {
+                            setSelectedCourseId(c.id);
+                            setNewKeyCode(`${c.code.replace(/[^a-zA-Z0-9]/g, '')}-S26-${Math.random().toString(36).slice(2, 6).toUpperCase()}`);
+                          }}
+                          className={`w-full px-2.5 py-2 text-left flex items-center justify-between gap-2 transition-colors ${
+                            isSel
+                              ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200'
+                              : 'hover:bg-slate-50 dark:hover:bg-slate-800/60 text-slate-700 dark:text-slate-200'
+                          }`}
+                        >
+                          <div className="min-w-0 flex items-center gap-2">
+                            <span className="font-mono font-bold text-[11px] text-emerald-700 dark:text-emerald-400 shrink-0">
+                              {c.code}
+                            </span>
+                            {(c.level || c.semester) && (
+                              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 shrink-0">
+                                {[c.level, c.semester].filter(Boolean).join('•')}
+                              </span>
+                            )}
+                            <span className="truncate text-xs">{c.title}</span>
+                          </div>
+                          {isSel && <Check className="h-3.5 w-3.5 text-emerald-600 shrink-0" />}
+                        </button>
+                      );
+                    });
+                  })()}
+                </div>
               </div>
 
               <div>
@@ -392,7 +473,7 @@ export const AdminAccessKeys: React.FC = () => {
                 <Input
                   value={newKeyCode}
                   onChange={(e) => setNewKeyCode(e.target.value.toUpperCase())}
-                  placeholder="e.g. CS302-SPRING26-KEY"
+                  placeholder="Enter or generate key code"
                   className="text-xs h-8 font-mono bg-white dark:bg-slate-900 uppercase font-bold"
                   required
                 />
