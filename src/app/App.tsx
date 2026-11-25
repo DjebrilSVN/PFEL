@@ -3,8 +3,10 @@ import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppRoutes } from './routes';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { RoleSwitcherBar } from '@/components/layout/RoleSwitcherBar';
 import { TeacherProvider } from '@/features/teacher/TeacherContext';
+import { CurriculumProvider } from '@/context/CurriculumContext';
+import { AuthProvider } from '@/context/AuthContext';
+import { AuthModal } from '@/features/auth/AuthModal';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -21,10 +23,14 @@ export const App: React.FC = () => {
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>
         <BrowserRouter>
-          <TeacherProvider>
-            <RoleSwitcherBar />
-            <AppRoutes />
-          </TeacherProvider>
+          <AuthProvider>
+            <TeacherProvider>
+              <CurriculumProvider>
+                <AppRoutes />
+                <AuthModal />
+              </CurriculumProvider>
+            </TeacherProvider>
+          </AuthProvider>
         </BrowserRouter>
       </TooltipProvider>
     </QueryClientProvider>

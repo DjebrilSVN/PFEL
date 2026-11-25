@@ -13,9 +13,9 @@
 | **0** | **Product Definition & System Architecture** | Academic hierarchy, ERD, RLS, system specs | **Completed & Approved** | `README.md`, `ARCHITECTURE.md`, `DATABASE.md`, `SECURITY.md`, `API.md`, `DEVELOPMENT.md`, `TESTING.md`, `ROADMAP.md` |
 | **1** | **UI/UX & Design System** | Tailwind tokens, typography, shadcn components, role layouts | **Completed & Tested** | Design tokens, Atomic UI library, Student/Teacher/Admin Layouts, Showcase |
 | **2** | **Supabase Database Architecture** | PostgreSQL schema, migrations, RLS policies, storage buckets | **Completed & Tested** | Versioned SQL migrations, seed script, RLS policies, Storage buckets |
-| **3** | **Authentication, Profiles & Onboarding** | Supabase Auth, roles, access code redemption, profile CRUD | **Ready to Implement** | Register, Login, Access Key validator, Protected Routes |
-| **4** | **University Academic Structure** | Faculties, departments, programs, modules, enrollments | Pending Phase 3 | Admin academic manager, module configuration, teacher allocations |
-| **5** | **Course & Content Management** | Syllabus builder, video player, PDF/slide reader, attachments | Pending Phase 4 | Teacher course studio, media upload pipeline, lesson viewers |
+| **3** | **Authentication, Profiles & Onboarding** | Supabase Auth, roles, access code redemption, profile CRUD | **Completed & Tested** | `AuthContext.tsx`, `AuthModal.tsx`, Supabase trigger `handle_new_user`, Demo Switcher |
+| **4** | **University Academic Structure** | Faculties, departments, programs, modules, enrollments | **Completed & Tested** | Admin academic manager, module configuration, teacher allocations |
+| **5** | **Course & Content Management** | Syllabus builder, video player, PDF/slide reader, attachments | **Ready to Implement** | Teacher course studio, media upload pipeline, lesson viewers |
 | **6** | **Student Learning Environment** | Student dashboard, learning workspace, progress tracking | Pending Phase 5 | Student portal, continue learning, bookmarks, personal notes |
 | **7** | **Assessment & Examination Engine** | Question banks, quizzes, server-timed exams, auto-grading | Pending Phase 6 | Question bank, timed exam room, answer autosave, rubric grading |
 | **8** | **Teacher Workspace** | Grading suite, student performance monitoring, analytics | Pending Phase 7 | Teacher dashboard, submission reviewer, class analytics |

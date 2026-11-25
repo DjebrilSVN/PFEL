@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   PlusCircle,
   FileText,
@@ -14,158 +14,556 @@ import {
   HelpCircle,
   CheckSquare,
   FileSpreadsheet,
+  Upload,
+  Link as LinkIcon,
+  Loader2,
+  FileUp,
+  Presentation,
+  Building2,
+  GraduationCap,
+  Calendar,
+  BookOpen,
+  ExternalLink,
+  FolderDown,
+  Check,
+  AlertTriangle,
+  User,
+  Users,
+  Megaphone,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { useTeacher } from '@/features/teacher/TeacherContext';
+import { useTeacher, type TeacherCourse } from '@/features/teacher/TeacherContext';
+import { useCurriculum, type Activity, type Section } from '@/context/CurriculumContext';
+import { useAuth } from '@/context/AuthContext';
+import { CourseMediaViewer } from '@/components/media/CourseMediaViewer';
+import { SecureDeleteModuleDialog } from '@/components/feedback/SecureDeleteModuleDialog';
+import { storageService } from '@/services/storageService';
+import { academicService, type DepartmentRecord, type ProgramRecord } from '@/services/academicService';
+import { ModuleBuilderView } from './ModuleBuilderView';
 
-interface Activity {
-  id: string;
-  title: string;
-  type: 'pdf' | 'video' | 'quiz' | 'assignment' | 'exam';
-  status: 'Published' | 'Draft' | 'Hidden';
-  viewsCount?: number;
-}
-
-interface Section {
-  id: string;
-  title: string;
-  description: string;
-  activities: Activity[];
-}
-
-const COURSE_CURRICULA: Record<string, Section[]> = {
-  cs302: [
-    {
-      id: 'sec-cs302-1',
-      title: 'Topic 1: Relational Data Model & SQL Queries',
-      description: 'Formal relational algebra, tuple relational calculus, and advanced query formulations.',
-      activities: [
-        { id: 'a1', title: 'Lecture 1: Relational Algebra & Constraints (PDF)', type: 'pdf', status: 'Published', viewsCount: 82 },
-        { id: 'a2', title: 'Video: Advanced SQL Joins, Aggregations & Subqueries', type: 'video', status: 'Published', viewsCount: 79 },
-        { id: 'a3', title: 'Quiz 1: Relational Operations & Query Trees (Timed)', type: 'quiz', status: 'Published', viewsCount: 84 },
-      ],
-    },
-    {
-      id: 'sec-cs302-2',
-      title: 'Topic 2: Schema Normalization (3NF & BCNF)',
-      description: 'Functional dependencies, Armstrong axioms, lossless joins, and dependency preservation.',
-      activities: [
-        { id: 'a4', title: 'Lecture 2: Normalization Algorithms & Proofs (PDF)', type: 'pdf', status: 'Published', viewsCount: 76 },
-        { id: 'a5', title: 'Assignment 2: Schema Normalization & BCNF Decomposition', type: 'assignment', status: 'Published', viewsCount: 80 },
-      ],
-    },
-    {
-      id: 'sec-cs302-3',
-      title: 'Topic 3: Storage, B+ Trees & Disk Indexing',
-      description: 'File organization, dense and sparse indexing, B+ tree split and merge operations.',
-      activities: [
-        { id: 'a6', title: 'Lecture 3: Physical Database Organization & B+ Trees', type: 'pdf', status: 'Published', viewsCount: 65 },
-        { id: 'a7', title: 'Video: B+ Tree Insertion & Deletion Walkthrough', type: 'video', status: 'Published', viewsCount: 61 },
-      ],
-    },
-    {
-      id: 'sec-cs302-4',
-      title: 'Topic 4: Concurrency Control & ACID Transactions',
-      description: 'Serializability, two-phase locking (2PL), multi-version concurrency control (MVCC).',
-      activities: [
-        { id: 'a8', title: 'Lecture 4: Transaction Isolation Levels & Deadlocks (PDF)', type: 'pdf', status: 'Draft', viewsCount: 0 },
-        { id: 'a9', title: 'Midterm Examination: Comprehensive Database Systems', type: 'exam', status: 'Draft', viewsCount: 0 },
-      ],
-    },
-  ],
-
-  cs101: [
-    {
-      id: 'sec-cs101-1',
-      title: 'Topic 1: Asymptotic Complexity & Linear Data Structures',
-      description: 'Big-O notation, amortized analysis, dynamic arrays, singly and doubly linked lists.',
-      activities: [
-        { id: 'b1', title: 'Lecture 1: Time and Space Complexity Formalisms (PDF)', type: 'pdf', status: 'Published', viewsCount: 138 },
-        { id: 'b2', title: 'Video: Dynamic Array Resizing & Pointer Manipulation', type: 'video', status: 'Published', viewsCount: 132 },
-        { id: 'b3', title: 'Assignment 1: Custom Singly Linked List Implementation in C++', type: 'assignment', status: 'Published', viewsCount: 136 },
-      ],
-    },
-    {
-      id: 'sec-cs101-2',
-      title: 'Topic 2: Stacks, Queues & Priority Queues (Heaps)',
-      description: 'LIFO/FIFO abstractions, circular buffers, binary heaps, and heap sort.',
-      activities: [
-        { id: 'b4', title: 'Lecture 2: Binary Heap Properties & Heapify Operations', type: 'pdf', status: 'Published', viewsCount: 125 },
-        { id: 'b5', title: 'Quiz 2: Min-Heap and Max-Heap Operations', type: 'quiz', status: 'Published', viewsCount: 120 },
-      ],
-    },
-    {
-      id: 'sec-cs101-3',
-      title: 'Topic 3: Balanced Search Trees & AVL Rotations',
-      description: 'Binary search tree invariants, AVL tree balancing, Red-Black tree properties.',
-      activities: [
-        { id: 'b6', title: 'Lecture 3: Tree Balancing & Single/Double Rotations', type: 'pdf', status: 'Published', viewsCount: 110 },
-        { id: 'b7', title: 'Lab 4: Red-Black Tree Balancing & Deletion', type: 'assignment', status: 'Published', viewsCount: 115 },
-      ],
-    },
-    {
-      id: 'sec-cs101-4',
-      title: 'Topic 4: Graph Traversals & Shortest Paths',
-      description: 'Adjacency lists/matrices, BFS, DFS, Dijkstra algorithm, Bellman-Ford.',
-      activities: [
-        { id: 'b8', title: 'Lecture 4: Graph Representation & Dijkstra Algorithm', type: 'pdf', status: 'Draft', viewsCount: 0 },
-        { id: 'b9', title: 'Problem Set 3: Dynamic Programming & Shortest Paths', type: 'assignment', status: 'Draft', viewsCount: 0 },
-      ],
-    },
-  ],
-
-  cs405: [
-    {
-      id: 'sec-cs405-1',
-      title: 'Topic 1: Distributed Systems Foundations & CAP Theorem',
-      description: 'Consistency, Availability, Partition tolerance, network latency, fallacies of distributed computing.',
-      activities: [
-        { id: 'c1', title: 'Lecture 1: The CAP Theorem & PACELC Model (PDF)', type: 'pdf', status: 'Published', viewsCount: 44 },
-        { id: 'c2', title: 'Video: Eventual Consistency vs Strong Consistency Patterns', type: 'video', status: 'Published', viewsCount: 42 },
-        { id: 'c3', title: 'Assignment 1: Distributed Key-Value Store Architecture', type: 'assignment', status: 'Published', viewsCount: 45 },
-      ],
-    },
-    {
-      id: 'sec-cs405-2',
-      title: 'Topic 2: Consensus Protocols (Raft & Paxos)',
-      description: 'Leader election, log replication, safety guarantees, split-brain mitigation.',
-      activities: [
-        { id: 'c4', title: 'Lecture 2: The Raft Consensus Algorithm in Detail', type: 'pdf', status: 'Published', viewsCount: 41 },
-        { id: 'c5', title: 'Milestone 2: Raft Consensus Election Protocol', type: 'assignment', status: 'Published', viewsCount: 43 },
-      ],
-    },
-    {
-      id: 'sec-cs405-3',
-      title: 'Topic 3: Cloud Microservices & Scalability Patterns',
-      description: 'Service mesh, circuit breakers, event-driven streaming with Kafka, and horizontal scaling.',
-      activities: [
-        { id: 'c6', title: 'Lecture 3: Event Sourcing & CQRS Pattern (PDF)', type: 'pdf', status: 'Draft', viewsCount: 0 },
-        { id: 'c7', title: 'Final Term Project: Resilient Distributed Microservices', type: 'exam', status: 'Draft', viewsCount: 0 },
-      ],
-    },
-  ],
+const getTodayDateString = () => {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 };
 
 export const TeacherCourses: React.FC = () => {
-  const { courses, activeCourse, activeCourseId, setActiveCourseId } = useTeacher();
-  const [editingMode, setEditingMode] = useState(false);
+  const { courses, activeCourse, activeCourseId, setActiveCourseId, createTeacherCourse, deleteTeacherCourse } = useTeacher();
+  const { curricula, getCourseSections, addActivity, updateActivity, deleteActivity, addSection, updateSection, deleteSection, createCourse, deleteCourse, refreshCurriculum } = useCurriculum();
+  const { profile } = useAuth();
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  useEffect(() => {
+    refreshCurriculum();
+  }, [activeCourseId]);
+
+  useEffect(() => {
+    const handleCurriculumUpdate = () => {
+      setRefreshKey((k) => k + 1);
+    };
+    window.addEventListener('pfel_curriculum_updated', handleCurriculumUpdate);
+    return () => window.removeEventListener('pfel_curriculum_updated', handleCurriculumUpdate);
+  }, []);
+
   const [isAddActivityOpen, setIsAddActivityOpen] = useState(false);
+  const [isBuilderMode, setIsBuilderMode] = useState(false);
   const [newActivityTitle, setNewActivityTitle] = useState('');
-  const [newActivityType, setNewActivityType] = useState<'pdf' | 'video' | 'assignment' | 'quiz'>('pdf');
+  const [newActivityType, setNewActivityType] = useState<Activity['type']>('document');
   const [activeSectionId, setActiveSectionId] = useState<string | null>(null);
 
-  // Fallback to active course curriculum
-  const sections = COURSE_CURRICULA[activeCourseId] || COURSE_CURRICULA['cs302'];
+  // Topic / Section Management Modal States
+  const [isAddSectionOpen, setIsAddSectionOpen] = useState(false);
+  const [newSectionTitle, setNewSectionTitle] = useState('');
+  const [newSectionDesc, setNewSectionDesc] = useState('');
+
+  const [isEditSectionOpen, setIsEditSectionOpen] = useState(false);
+  const [editingSecId, setEditingSecId] = useState<string>('');
+  const [editSecTitle, setEditSecTitle] = useState('');
+  const [editSecDesc, setEditSecDesc] = useState('');
+
+  const [isDeleteSectionOpen, setIsDeleteSectionOpen] = useState(false);
+  const [deletingSec, setDeletingSec] = useState<Section | null>(null);
+
+  // Edit Activity Modal State
+  const [isEditActivityOpen, setIsEditActivityOpen] = useState(false);
+  const [editingActivity, setEditingActivity] = useState<Activity | null>(null);
+  const [editingSectionId, setEditingSectionId] = useState<string | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editType, setEditType] = useState<Activity['type']>('document');
+  const [editStatus, setEditStatus] = useState<'Published' | 'Draft' | 'Hidden'>('Published');
+  const [editFile, setEditFile] = useState<File | null>(null);
+  const [editUrl, setEditUrl] = useState('');
+  const [isUpdatingActivity, setIsUpdatingActivity] = useState(false);
+  const [editMessage, setEditMessage] = useState<string | null>(null);
+  const editFileInputRef = useRef<HTMLInputElement>(null);
+
+  // Assignment Options for Add Activity
+  const [assignmentDueDate, setAssignmentDueDate] = useState(getTodayDateString);
+  const [assignmentDueTime, setAssignmentDueTime] = useState('23:59');
+  const [assignmentSubmissionMode, setAssignmentSubmissionMode] = useState<'mono' | 'custom'>('mono');
+  const [assignmentMaxTeamMembers, setAssignmentMaxTeamMembers] = useState<number>(3);
+  const [assignmentAllowedFormats, setAssignmentAllowedFormats] = useState('.pdf');
+  const [assignmentMaxPoints, setAssignmentMaxPoints] = useState(20);
+  const [assignmentInstructions, setAssignmentInstructions] = useState('');
+  const [announcementBody, setAnnouncementBody] = useState('');
+
+  // Assignment Options for Edit Activity
+  const [editDueDate, setEditDueDate] = useState('');
+  const [editDueTime, setEditDueTime] = useState('23:59');
+  const [editSubmissionMode, setEditSubmissionMode] = useState<'mono' | 'custom'>('mono');
+  const [editMaxTeamMembers, setEditMaxTeamMembers] = useState<number>(3);
+  const [editAllowedFormats, setEditAllowedFormats] = useState('.pdf');
+  const [editMaxPoints, setEditMaxPoints] = useState(20);
+  const [editInstructions, setEditInstructions] = useState('');
+
+  // Create Module Modal State
+  const [isCreateCourseOpen, setIsCreateCourseOpen] = useState(false);
+  const [createLoading, setCreateLoading] = useState(false);
+  const [createFeedback, setCreateFeedback] = useState<string | null>(null);
+
+  const [deptsList, setDeptsList] = useState<DepartmentRecord[]>([]);
+  const [progsList, setProgsList] = useState<ProgramRecord[]>([]);
+
+  // New Module Form State
+  const [modCode, setModCode] = useState('');
+  const [modTitle, setModTitle] = useState('');
+  const [modDeptName, setModDeptName] = useState('Department of Computer Science');
+  const [modProgramName, setModProgramName] = useState('Licence in Computer Science');
+  const [modDegreeStage, setModDegreeStage] = useState<'Bachelor' | 'Master'>('Bachelor');
+  const [modYear, setModYear] = useState<'L1' | 'L2' | 'L3' | 'M1' | 'M2'>('L3');
+  const [modSemester, setModSemester] = useState<'S1' | 'S2'>('S2');
+  const [modCredits, setModCredits] = useState('4.0');
+  const [modDescription, setModDescription] = useState('');
+  const [modColor, setModColor] = useState('from-blue-600 to-indigo-700');
+
+  // Load Departments and Fields on mount
+  useEffect(() => {
+    const loadAcademicHierarchy = async () => {
+      try {
+        const d = await academicService.getDepartmentsList();
+        const p = await academicService.getProgramsList();
+        setDeptsList(d);
+        setProgsList(p);
+        if (d.length > 0) setModDeptName(d[0].name);
+        if (p.length > 0) setModProgramName(p[0].name);
+      } catch {
+        // Fallback
+      }
+    };
+    loadAcademicHierarchy();
+  }, []);
+
+  // Preview Modal State
+  const [previewActivity, setPreviewActivity] = useState<Activity | null>(null);
+
+  // File Upload State
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [videoUrl, setVideoUrl] = useState('');
+  const [isUploading, setIsUploading] = useState(false);
+  const [uploadMessage, setUploadMessage] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Secure Delete Module Modal State
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
+
+  // Reliable Course Resolution (Prevents orphaned activities on course switch)
+  const effectiveCourse =
+    courses.find((c) => c.id === activeCourseId) ||
+    courses[0] ||
+    activeCourse;
+
+  const currentCourseId =
+    effectiveCourse && effectiveCourse.id !== 'empty'
+      ? effectiveCourse.id
+      : activeCourseId;
+
+  const currentCourseCode =
+    effectiveCourse && effectiveCourse.code !== 'N/A'
+      ? effectiveCourse.code
+      : 'COURSE';
+
+  const sections = React.useMemo(() => {
+    if (!currentCourseId) return [];
+    return getCourseSections(currentCourseId);
+  }, [currentCourseId, curricula, refreshKey, getCourseSections]);
 
   const handleOpenAdd = (sectionId: string) => {
     setActiveSectionId(sectionId);
     setNewActivityTitle('');
+    setNewActivityType('document');
+    setSelectedFile(null);
+    setVideoUrl('');
+    setUploadMessage(null);
+    setAssignmentDueDate('2026-05-30');
+    setAssignmentDueDate(getTodayDateString());
+    setAssignmentDueTime('23:59');
+    setAssignmentSubmissionMode('mono');
+    setAssignmentMaxTeamMembers(3);
+    setAssignmentAllowedFormats('.pdf');
+    setAssignmentMaxPoints(20);
+    setAssignmentInstructions('');
+    setAnnouncementBody('');
     setIsAddActivityOpen(true);
   };
+
+  const handleOpenEdit = (sectionId: string, act: Activity) => {
+    setEditingSectionId(sectionId);
+    setEditingActivity(act);
+    setEditTitle(act.title);
+    setEditType(act.type);
+    setEditStatus(act.status);
+    setEditUrl(act.url || '');
+    setEditFile(null);
+    setEditMessage(null);
+    setEditDueDate(act.dueDate || '2026-05-30');
+    setEditDueDate(act.dueDate || getTodayDateString());
+    setEditDueTime(act.dueTime || '23:59');
+    setEditSubmissionMode(act.submissionMode === 'custom' || act.submissionMode === 'duo' ? 'custom' : 'mono');
+    setEditMaxTeamMembers(act.maxTeamMembers || 3);
+    setEditAllowedFormats(act.allowedFormats || '.pdf');
+    setEditMaxPoints(act.maxPoints || 20);
+    setEditInstructions(act.instructions || '');
+    setIsEditActivityOpen(true);
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      setSelectedFile(file);
+      if (!newActivityTitle) {
+        setNewActivityTitle(file.name.replace(/\.[^/.]+$/, ''));
+      }
+    }
+  };
+
+  const handleEditFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      const file = e.target.files[0];
+      setEditFile(file);
+      if (!editTitle) {
+        setEditTitle(file.name.replace(/\.[^/.]+$/, ''));
+      }
+    }
+  };
+
+  const handleSaveActivity = async () => {
+    if (!newActivityTitle.trim() || !activeSectionId || !currentCourseId) return;
+
+    setIsUploading(true);
+    let finalUrl: string | undefined = undefined;
+    let fileName: string | undefined = undefined;
+    let fileSize: string | undefined = undefined;
+
+    try {
+      if (selectedFile) {
+        fileName = selectedFile.name;
+        fileSize = `${(selectedFile.size / (1024 * 1024)).toFixed(1)} MB`;
+
+        if (newActivityType === 'video') {
+          const res = await storageService.uploadCourseVideo(selectedFile, currentCourseCode);
+          finalUrl = res.url;
+        } else {
+          const res = await storageService.uploadCourseDocument(selectedFile, currentCourseCode);
+          finalUrl = res.url;
+        }
+      } else if (videoUrl.trim()) {
+        finalUrl = videoUrl.trim();
+      }
+
+      const targetSectionId = activeSectionId || sections[0]?.id || '';
+      await addActivity(currentCourseId, targetSectionId, {
+        title: newActivityTitle.trim(),
+        type: newActivityType,
+        status: 'Published',
+        viewsCount: 0,
+        url: finalUrl,
+        fileName,
+        fileSize,
+        dueDate: newActivityType === 'assignment' ? assignmentDueDate : undefined,
+        dueTime: newActivityType === 'assignment' ? assignmentDueTime : undefined,
+        submissionMode: newActivityType === 'assignment' ? assignmentSubmissionMode : undefined,
+        maxTeamMembers:
+          newActivityType === 'assignment' && assignmentSubmissionMode === 'custom'
+            ? assignmentMaxTeamMembers
+            : 1,
+        allowedFormats: newActivityType === 'assignment' ? assignmentAllowedFormats : undefined,
+        maxPoints: newActivityType === 'assignment' ? assignmentMaxPoints : undefined,
+        instructions:
+          newActivityType === 'assignment'
+            ? assignmentInstructions
+            : newActivityType === 'announcement'
+              ? announcementBody.trim()
+              : undefined,
+        meta:
+          newActivityType === 'document'
+            ? `Course Document &bull; ${fileSize || 'Reference Material'}`
+            : newActivityType === 'pdf'
+              ? `Slide Deck &bull; ${fileSize || 'Presentation'}`
+              : newActivityType === 'video'
+                ? 'Video Lecture &bull; Stream HD'
+                : newActivityType === 'assignment'
+                  ? `${assignmentSubmissionMode === 'custom' ? `Custom (Solo / Max ${assignmentMaxTeamMembers} Team)` : 'Mono (Individual)'} &bull; Due: ${assignmentDueDate} ${assignmentDueTime} &bull; ${assignmentAllowedFormats.toUpperCase()} &bull; /${assignmentMaxPoints} pts`
+                  : newActivityType === 'link'
+                    ? 'External Link &bull; Web Resource'
+                    : newActivityType === 'announcement'
+                      ? 'Course Announcement &bull; Instructor Notice'
+                      : 'Online Quiz',
+      });
+
+      setRefreshKey((k) => k + 1);
+      setUploadMessage('Resource successfully saved to database & published!');
+      setTimeout(() => {
+        setIsAddActivityOpen(false);
+        setIsUploading(false);
+      }, 300);
+    } catch {
+      setIsUploading(false);
+    }
+  };
+
+  const handleUpdateActivity = async () => {
+    if (!editingActivity || !currentCourseId || !editTitle.trim()) return;
+
+    setIsUpdatingActivity(true);
+    let finalUrl = editUrl.trim() || editingActivity.url;
+    let fileName = editingActivity.fileName;
+    let fileSize = editingActivity.fileSize;
+
+    try {
+      if (editFile) {
+        fileName = editFile.name;
+        fileSize = `${(editFile.size / (1024 * 1024)).toFixed(1)} MB`;
+
+        if (editType === 'video') {
+          const res = await storageService.uploadCourseVideo(editFile, currentCourseCode);
+          finalUrl = res.url || finalUrl;
+        } else {
+          const res = await storageService.uploadCourseDocument(editFile, currentCourseCode);
+          finalUrl = res.url || finalUrl;
+        }
+      }
+
+      await updateActivity(currentCourseId, editingSectionId || '', editingActivity.id, {
+        title: editTitle.trim(),
+        type: editType,
+        status: editStatus,
+        url: finalUrl,
+        fileName,
+        fileSize,
+        dueDate: editType === 'assignment' ? editDueDate : undefined,
+        dueTime: editType === 'assignment' ? editDueTime : undefined,
+        submissionMode: editType === 'assignment' ? editSubmissionMode : undefined,
+        maxTeamMembers:
+          editType === 'assignment' && editSubmissionMode === 'custom'
+            ? editMaxTeamMembers
+            : 1,
+        allowedFormats: editType === 'assignment' ? editAllowedFormats : undefined,
+        maxPoints: editType === 'assignment' ? editMaxPoints : undefined,
+        instructions:
+          editType === 'assignment' || editType === 'announcement'
+            ? editInstructions
+            : undefined,
+        meta:
+          editType === 'document'
+            ? `Course Document &bull; ${fileSize || 'Reference Material'}`
+            : editType === 'pdf'
+              ? `Slide Deck &bull; ${fileSize || 'Presentation'}`
+              : editType === 'video'
+                ? 'Video Lecture &bull; Stream HD'
+                : editType === 'assignment'
+                  ? `${editSubmissionMode === 'custom' ? `Custom (Solo / Max ${editMaxTeamMembers} Team)` : 'Mono (Individual)'} &bull; Due: ${editDueDate} ${editDueTime} &bull; ${editAllowedFormats.toUpperCase()} &bull; /${editMaxPoints} pts`
+                  : editType === 'link'
+                    ? 'External Link &bull; Web Resource'
+                    : editType === 'announcement'
+                      ? 'Course Announcement &bull; Instructor Notice'
+                      : 'Online Quiz',
+      });
+
+      setRefreshKey((k) => k + 1);
+      setEditMessage('Resource updated successfully!');
+      setTimeout(() => {
+        setIsEditActivityOpen(false);
+        setIsUpdatingActivity(false);
+      }, 300);
+    } catch {
+      setIsUpdatingActivity(false);
+    }
+  };
+
+  const handleDeleteActivity = async (sectionId: string, activityId: string) => {
+    if (!currentCourseId) return;
+    await deleteActivity(currentCourseId, sectionId, activityId);
+  };
+
+  // Topic / Section Management Handlers
+  const handleOpenAddSection = () => {
+    setNewSectionTitle(`Topic ${sections.length + 1}: `);
+    setNewSectionDesc('');
+    setIsAddSectionOpen(true);
+  };
+
+  const handleSaveAddSection = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!newSectionTitle.trim()) return;
+    await addSection(currentCourseId, newSectionTitle.trim(), newSectionDesc.trim());
+    setIsAddSectionOpen(false);
+    setNewSectionTitle('');
+    setNewSectionDesc('');
+    setRefreshKey((k) => k + 1);
+  };
+
+  const handleOpenEditSection = (sec: Section) => {
+    setEditingSecId(sec.id);
+    setEditSecTitle(sec.title);
+    setEditSecDesc(sec.description || '');
+    setIsEditSectionOpen(true);
+  };
+
+  const handleSaveEditSection = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (!editSecTitle.trim()) return;
+    await updateSection(currentCourseId, editingSecId, editSecTitle.trim(), editSecDesc.trim());
+    setIsEditSectionOpen(false);
+    setRefreshKey((k) => k + 1);
+  };
+
+  const handleOpenDeleteSection = (sec: Section) => {
+    setDeletingSec(sec);
+    setIsDeleteSectionOpen(true);
+  };
+
+  const handleConfirmDeleteSection = async () => {
+    if (deletingSec) {
+      await deleteSection(currentCourseId, deletingSec.id);
+      setIsDeleteSectionOpen(false);
+      setDeletingSec(null);
+      setRefreshKey((k) => k + 1);
+    }
+  };
+
+  const handleConfirmDeleteModule = async () => {
+    if (!activeCourse || !activeCourse.id || activeCourse.id === 'empty') return;
+    const courseId = activeCourse.id;
+    deleteTeacherCourse(courseId);
+    deleteCourse(courseId);
+    await academicService.deleteModule(courseId);
+  };
+
+  const handleCreateNewModule = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!modCode.trim() || !modTitle.trim()) {
+      setCreateFeedback('Module Code and Title are required.');
+      return;
+    }
+
+    setCreateLoading(true);
+    setCreateFeedback(null);
+
+    const cleanCode = modCode.trim().toUpperCase();
+    const cleanId = cleanCode.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const teacherName = profile.fullName || 'Dr. Djebril Chennoufi';
+    const teacherStaffId = profile.studentIdNumber || 'FAC-ENG-CS-104';
+
+    // 1. Create in Academic Service (Persistence in Modules/Courses tables & localStorage)
+    const matchingDept = deptsList.find((d) => d.name === modDeptName) || deptsList[0];
+    const modRes = await academicService.createModule({
+      code: cleanCode,
+      name: modTitle.trim(),
+      departmentId: matchingDept ? matchingDept.id : 'dept-cs',
+      departmentName: modDeptName,
+      level: modYear,
+      semester: modSemester,
+      credits: parseFloat(modCredits) || 4.0,
+      coefficient: 2.0,
+      passingGrade: 10.0,
+      eliminationMark: 5.0,
+      isCompensable: true,
+      hasEliminationMark: true,
+      prerequisiteCodes: [],
+      leadInstructor: teacherName,
+      instructorStaffId: teacherStaffId,
+      leadTeacherId: profile.id,
+      description: modDescription.trim() || `${cleanCode} curriculum module under ${modProgramName}.`,
+    });
+
+    if (!modRes.success) {
+      setCreateFeedback(modRes.error || 'Failed to create module.');
+      setCreateLoading(false);
+      return;
+    }
+
+    // Also register the assignment in academic governance
+    await academicService.createTeacherAssignment({
+      teacherId: profile.id || '0f595f41-ae26-4927-9c52-47f30787d966',
+      teacherName: teacherName,
+      staffId: teacherStaffId,
+      moduleId: `mod-${cleanId}`,
+      moduleCode: cleanCode,
+      moduleTitle: modTitle.trim(),
+      roleInModule: 'coordinator',
+      academicYear: '2025/2026',
+      weeklyHours: 4.5,
+    });
+
+    // 2. Create in CurriculumContext (makes it available for student view and enrollment)
+    const createdCurriculumCourse = createCourse({
+      code: cleanCode,
+      title: modTitle.trim(),
+      department: modDeptName,
+      year: modYear,
+      semester: modSemester,
+      term: modSemester === 'S1' ? 'Fall 2025' : 'Spring 2026',
+      instructor: teacherName,
+      credits: parseFloat(modCredits) || 4.0,
+      description: modDescription.trim() || `${cleanCode} curriculum module under ${modProgramName}.`,
+      requiresKey: false,
+      color: modColor,
+      lessonsCount: 12,
+    });
+
+    // 3. Create in TeacherContext (shows in teacher's course switcher)
+    const teacherCourseData: TeacherCourse = {
+      id: createdCurriculumCourse.id,
+      code: cleanCode,
+      title: modTitle.trim(),
+      year: modYear,
+      semester: modSemester,
+      term: modSemester === 'S1' ? 'Fall 2025' : 'Spring 2026',
+      department: modDeptName,
+      enrolledStudents: 0,
+      pendingGradingCount: 0,
+      classAverage: 0,
+      topicsCount: 1,
+      color: modColor,
+    };
+    createTeacherCourse(teacherCourseData);
+
+    setCreateLoading(false);
+    setIsCreateCourseOpen(false);
+
+    // Reset form
+    setModCode('');
+    setModTitle('');
+    setModDescription('');
+  };
+
+  if (isBuilderMode) {
+    return (
+      <ModuleBuilderView
+        onCancel={() => setIsBuilderMode(false)}
+        onSuccess={(createdId) => {
+          setIsBuilderMode(false);
+          setActiveCourseId(createdId);
+        }}
+      />
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -176,6 +574,9 @@ export const TeacherCourses: React.FC = () => {
             <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
               Assigned Courses:
             </span>
+            {courses.length === 0 && (
+              <span className="text-xs text-slate-400 italic">No courses created yet</span>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
@@ -185,11 +586,10 @@ export const TeacherCourses: React.FC = () => {
                 <button
                   key={course.id}
                   onClick={() => setActiveCourseId(course.id)}
-                  className={`flex items-center space-x-2 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
-                    isSelected
-                      ? 'bg-amber-600 text-white font-bold shadow-sm'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
-                  }`}
+                  className={`flex items-center space-x-2 px-3 py-1.5 rounded-md text-xs font-medium transition-all ${isSelected
+                    ? 'bg-amber-600 text-white font-bold shadow-sm'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                    }`}
                 >
                   <span>{course.code}</span>
                   <span className={`text-[10px] font-mono px-1 rounded ${isSelected ? 'bg-amber-700 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300'}`}>
@@ -198,167 +598,618 @@ export const TeacherCourses: React.FC = () => {
                   <span className="opacity-80 font-normal truncate max-w-[140px] hidden sm:inline">
                     &bull; {course.title}
                   </span>
-                  <span
-                    className={`ml-1 text-[10px] px-1.5 py-0.5 rounded-full ${
-                      isSelected ? 'bg-amber-800 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
-                    }`}
-                  >
-                    {course.enrolledStudents} students
-                  </span>
                 </button>
               );
             })}
+            <Button
+              size="sm"
+              onClick={() => setIsBuilderMode(true)}
+              className="bg-amber-600 hover:bg-amber-700 text-white text-xs gap-1.5 shadow-sm h-7"
+            >
+              <PlusCircle className="h-3.5 w-3.5" />
+              <span>Create New Module</span>
+            </Button>
           </div>
         </div>
       </div>
 
-      {/* Course Curriculum Header */}
-      <div className="border-b pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="font-mono font-bold text-xs bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded">
-              {activeCourse.code}
-            </span>
-            <span className="font-mono font-semibold text-xs bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 px-2 py-0.5 rounded">
-              Level: {activeCourse.year} &bull; {activeCourse.semester}
-            </span>
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-              {activeCourse.title}
-            </h1>
+      {/* Main Content Area: Empty State or Course View */}
+      {(!activeCourse || activeCourse.id === 'empty' || courses.length === 0) ? (
+        <div className="p-12 text-center border-2 border-dashed border-amber-200 dark:border-amber-900/50 bg-amber-50/20 dark:bg-amber-950/10 rounded-xl space-y-4">
+          <div className="h-12 w-12 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center mx-auto">
+            <GraduationCap className="h-6 w-6" />
           </div>
-          <p className="text-sm text-slate-500 mt-1">
-            {activeCourse.department} &bull; Term: {activeCourse.term} &bull; Enrolled Students: {activeCourse.enrolledStudents} &bull; Class Average: {activeCourse.classAverage}/20
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
+          <div className="max-w-md mx-auto space-y-1">
+            <h3 className="text-base font-bold text-slate-800 dark:text-slate-100">
+              Welcome, {profile.fullName || 'Dr. Djebril Chennoufi'}!
+            </h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
+              You currently have no active modules in your teacher workspace. Open the dedicated module builder to configure department, program, degree stage, LMD credits, and design your course banner.
+            </p>
+          </div>
           <Button
-            size="sm"
-            variant={editingMode ? 'destructive' : 'default'}
-            onClick={() => setEditingMode(!editingMode)}
-            className={`text-xs ${!editingMode ? 'bg-amber-600 hover:bg-amber-700 text-white' : ''}`}
+            onClick={() => setIsBuilderMode(true)}
+            className="bg-amber-600 hover:bg-amber-700 text-white text-xs gap-1.5 shadow-sm"
           >
-            {editingMode ? 'Turn Editing Off' : 'Turn Editing On'}
-          </Button>
-          <Button size="sm" variant="outline" className="text-xs gap-1.5">
             <PlusCircle className="h-4 w-4" />
-            <span>Add Topic</span>
+            <span>Open Curricular Module Builder</span>
           </Button>
         </div>
-      </div>
-
-      {/* Editing Mode Notice */}
-      {editingMode && (
-        <div className="p-3 rounded-md bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300 flex items-center justify-between">
-          <span className="flex items-center gap-2">
-            <Edit3 className="h-4 w-4 text-amber-600" />
-            <strong>Editing Mode Active:</strong> You can reorder topics, publish or hide activities, and attach course materials.
-          </span>
-          <Button
-            size="sm"
-            variant="ghost"
-            onClick={() => setEditingMode(false)}
-            className="text-xs h-7 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900"
-          >
-            Done
-          </Button>
-        </div>
-      )}
-
-      {/* Sections List (Moodle 4.x / Canvas Course Syllabus) */}
-      <div className="space-y-4">
-        {sections.map((sec, idx) => (
-          <Card key={sec.id} className="border-slate-200 dark:border-slate-800">
-            <CardHeader className="p-4 pb-2 border-b bg-slate-50/60 dark:bg-slate-900/60 flex flex-row items-center justify-between">
-              <div>
-                <CardTitle className="text-base text-slate-900 dark:text-white font-bold">
-                  {sec.title}
-                </CardTitle>
-                <CardDescription className="text-xs text-slate-500 mt-0.5">
-                  {sec.description}
-                </CardDescription>
+      ) : (
+        <>
+          {/* Butter UI Course Banner with Dynamic Coloring & Texture Overlay */}
+          <div className={`rounded-xl p-5 md:p-6 text-white bg-gradient-to-r ${activeCourse.color || 'from-blue-600 via-indigo-600 to-cyan-500'} relative overflow-hidden shadow-md`}>
+            <div className="absolute inset-0 bg-[radial-gradient(#ffffff22_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none opacity-40" />
+            <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Badge className="bg-white/20 backdrop-blur-md text-white border-transparent text-[11px] font-mono">
+                    Level: {activeCourse.year} &bull; {activeCourse.semester}
+                  </Badge>
+                  {activeCourse.department && (
+                    <Badge className="bg-black/25 backdrop-blur-md text-white border-transparent text-[11px] font-mono">
+                      {activeCourse.department}
+                    </Badge>
+                  )}
+                  <span className="text-xs font-mono text-white/90 bg-white/10 px-2 py-0.5 rounded backdrop-blur-xs">
+                    {activeCourse.term}
+                  </span>
+                </div>
+                <div>
+                  <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight drop-shadow-sm">
+                    {activeCourse.code}: {activeCourse.title}
+                  </h1>
+                  <p className="text-xs md:text-sm text-white/90 mt-1 max-w-2xl font-normal">
+                    Moodle-style modular syllabus. Stream lectures, review slides, manage assessments, and grade deliverables.
+                  </p>
+                </div>
               </div>
 
-              {editingMode && (
+              <div className="flex items-center space-x-2 shrink-0">
                 <Button
                   size="sm"
-                  variant="ghost"
-                  className="text-xs text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/60 gap-1 h-7"
-                  onClick={() => handleOpenAdd(sec.id)}
+                  variant="outline"
+                  className="text-xs gap-1.5 bg-black/25 hover:bg-black/40 text-white border-white/20 backdrop-blur-sm"
+                  onClick={() => setIsDeleteDialogOpen(true)}
+                  title="Delete this module and remove from curriculum"
                 >
-                  <PlusCircle className="h-3.5 w-3.5" />
-                  <span>Add Activity or Resource</span>
+                  <Trash2 className="h-3.5 w-3.5 text-red-300" />
+                  <span className="hidden sm:inline">Delete Module</span>
                 </Button>
-              )}
-            </CardHeader>
+              </div>
+            </div>
+          </div>
 
-            <CardContent className="p-0">
-              <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-                {sec.activities.map((act) => (
-                  <div
-                    key={act.id}
-                    className="p-3.5 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/30 transition-colors"
-                  >
-                    <div className="flex items-center space-x-3">
-                      <div className="h-7 w-7 rounded bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300">
-                        {act.type === 'video' && <Video className="h-3.5 w-3.5 text-blue-600" />}
-                        {act.type === 'pdf' && <FileText className="h-3.5 w-3.5 text-red-600" />}
-                        {act.type === 'quiz' && <HelpCircle className="h-3.5 w-3.5 text-purple-600" />}
-                        {act.type === 'assignment' && <CheckSquare className="h-3.5 w-3.5 text-emerald-600" />}
-                        {act.type === 'exam' && <CheckCircle2 className="h-3.5 w-3.5 text-amber-600" />}
-                      </div>
+          {/* Live Preview Viewer on Teacher Page */}
+          {previewActivity && (
+            <CourseMediaViewer
+              activity={previewActivity}
+              onClose={() => setPreviewActivity(null)}
+              isTeacherPreview={true}
+            />
+          )}
+
+          {/* Syllabus Header Strip */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg p-3.5 shadow-sm">
+            <div className="flex items-center gap-3">
+              <div className="h-9 w-9 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center font-bold">
+                <BookOpen className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <span>Course Syllabus & Curricular Units</span>
+                  <Badge variant="outline" className="text-[10px] font-mono border-amber-300 text-amber-700 dark:text-amber-300 bg-amber-50/50">
+                    {sections.length} Topic{sections.length !== 1 ? 's' : ''}
+                  </Badge>
+                </h3>
+                <p className="text-[11px] text-slate-500">
+                  {sections.reduce((acc, s) => acc + s.activities.length, 0)} educational resources &bull; Click to preview or upload documents
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <Button
+                size="sm"
+                variant="default"
+                className="bg-amber-600 hover:bg-amber-700 text-white text-xs gap-1.5 font-semibold h-8 shadow-sm"
+                onClick={handleOpenAddSection}
+              >
+                <PlusCircle className="h-3.5 w-3.5" />
+                <span>Add New Topic</span>
+              </Button>
+            </div>
+          </div>
+
+          {/* Sections and Activities */}
+          <div className="space-y-6">
+            {sections.map((section, idx) => (
+              <Card key={section.id} className="overflow-hidden border-slate-200 dark:border-slate-800 shadow-sm transition-shadow hover:shadow-md">
+                <CardHeader className="bg-slate-50 dark:bg-slate-800/50 p-4 border-b border-slate-200 dark:border-slate-800">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="flex items-start gap-3">
+                      <span className="shrink-0 px-2.5 py-1 rounded-md text-[11px] font-bold font-mono bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300 mt-0.5">
+                        Topic {idx + 1}
+                      </span>
                       <div>
-                        <span className="font-medium text-slate-900 dark:text-slate-100">
-                          {act.title}
-                        </span>
-                        {act.viewsCount !== undefined && act.viewsCount > 0 && (
-                          <span className="text-[11px] text-slate-400 ml-2">
-                            &bull; {act.viewsCount} student accesses
-                          </span>
+                        <CardTitle className="text-sm sm:text-base font-bold text-slate-900 dark:text-white">
+                          {section.title}
+                        </CardTitle>
+                        {section.description && (
+                          <CardDescription className="text-xs text-slate-500 mt-0.5">
+                            {section.description}
+                          </CardDescription>
                         )}
                       </div>
                     </div>
 
-                    <div className="flex items-center space-x-2">
-                      <Badge
-                        variant={act.status === 'Published' ? 'success' : 'outline'}
-                        className="text-[10px]"
+                    <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="text-xs h-7 gap-1 text-amber-700 border-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/30 font-medium"
+                        onClick={() => handleOpenAdd(section.id)}
+                        title="Upload educational resources or assignments to this topic"
                       >
-                        {act.status}
-                      </Badge>
-                      {editingMode && (
-                        <div className="flex items-center space-x-1">
-                          <Button variant="ghost" size="icon" className="h-7 w-7 text-slate-500" title="Edit Item">
-                            <Edit3 className="h-3.5 w-3.5" />
-                          </Button>
-                          <Button variant="ghost" size="icon" className="h-7 w-7 text-red-500" title="Delete Item">
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </Button>
-                        </div>
-                      )}
+                        <PlusCircle className="h-3.5 w-3.5" />
+                        <span>Add Resource</span>
+                      </Button>
+
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-xs h-7 gap-1 text-slate-600 dark:text-slate-300 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 px-2"
+                        onClick={() => handleOpenEditSection(section)}
+                        title="Edit Topic Title and Objectives"
+                      >
+                        <Edit3 className="h-3.5 w-3.5 text-blue-600" />
+                        <span className="hidden md:inline">Edit Topic</span>
+                      </Button>
+
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-xs h-7 gap-1 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 px-2"
+                        onClick={() => handleOpenDeleteSection(section)}
+                        title="Delete this topic and attached resources"
+                      >
+                        <Trash2 className="h-3.5 w-3.5 text-red-500" />
+                        <span className="hidden md:inline text-red-600">Delete</span>
+                      </Button>
                     </div>
                   </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
+                </CardHeader>
 
-      {/* Add Activity Modal Dialog */}
-      <Dialog open={isAddActivityOpen} onOpenChange={setIsAddActivityOpen}>
+                <CardContent className="p-0">
+                  <div className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {(section.activities || []).map((act) => {
+                      const isPptx =
+                        act.fileName?.toLowerCase().endsWith('.pptx') ||
+                        act.fileName?.toLowerCase().endsWith('.ppt');
+
+                      return (
+                        <div
+                          key={act.id}
+                          onClick={() => setPreviewActivity(act)}
+                          className="p-3.5 flex items-center justify-between hover:bg-slate-50/80 dark:hover:bg-slate-800/30 transition-colors cursor-pointer group"
+                        >
+                          <div className="flex items-center space-x-3">
+                            <div className="h-8 w-8 rounded flex items-center justify-center shrink-0">
+                              {(act.type === 'pdf' || act.type === 'document') && (
+                                <div className={`h-8 w-8 rounded flex items-center justify-center ${isPptx ? 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-400' : 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-400'}`}>
+                                  {isPptx ? <Presentation className="h-4 w-4" /> : <FileText className="h-4 w-4" />}
+                                </div>
+                              )}
+                              {act.type === 'video' && (
+                                <div className="h-8 w-8 rounded bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-400 flex items-center justify-center">
+                                  <Video className="h-4 w-4" />
+                                </div>
+                              )}
+                              {act.type === 'quiz' && (
+                                <div className="h-8 w-8 rounded bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-400 flex items-center justify-center">
+                                  <HelpCircle className="h-4 w-4" />
+                                </div>
+                              )}
+                              {act.type === 'assignment' && (
+                                <div className="h-8 w-8 rounded bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400 flex items-center justify-center">
+                                  <CheckSquare className="h-4 w-4" />
+                                </div>
+                              )}
+                              {act.type === 'link' && (
+                                <div className="h-8 w-8 rounded bg-cyan-100 text-cyan-700 dark:bg-cyan-950 dark:text-cyan-400 flex items-center justify-center">
+                                  <ExternalLink className="h-4 w-4" />
+                                </div>
+                              )}
+                              {act.type === 'exam' && (
+                                <div className="h-8 w-8 rounded bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-400 flex items-center justify-center">
+                                  <Layers className="h-4 w-4" />
+                                </div>
+                              )}
+                              {act.type === 'announcement' && (
+                                <div className="h-8 w-8 rounded bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-400 flex items-center justify-center">
+                                  <Megaphone className="h-4 w-4" />
+                                </div>
+                              )}
+                            </div>
+
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <h4 className="text-xs font-semibold text-slate-900 dark:text-white group-hover:text-amber-600 transition-colors">
+                                  {act.title}
+                                </h4>
+                                {act.fileSize && act.type !== 'quiz' && act.type !== 'exam' && act.type !== 'link' && act.fileSize !== '1.8 MB' && (
+                                  <span className="text-[10px] text-slate-400 font-mono">
+                                    ({act.fileSize})
+                                  </span>
+                                )}
+                              </div>
+                              <div className="flex items-center gap-2 text-[11px] text-slate-500 mt-0.5 flex-wrap">
+                                <Badge
+                                  variant={act.status === 'Published' ? 'outline' : 'secondary'}
+                                  className={`text-[9px] py-0 px-1.5 ${act.status === 'Published'
+                                    ? 'text-emerald-700 border-emerald-300 dark:text-emerald-400'
+                                    : 'text-slate-500'
+                                    }`}
+                                >
+                                  {act.status}
+                                </Badge>
+                                {act.type === 'assignment' && (
+                                  <>
+                                    <Badge
+                                      variant="outline"
+                                      className={`text-[9px] py-0 px-1.5 flex items-center gap-1 ${act.submissionMode === 'custom' || act.submissionMode === 'duo'
+                                        ? 'border-purple-300 text-purple-700 dark:text-purple-400 bg-purple-50/50'
+                                        : 'border-blue-300 text-blue-700 dark:text-blue-400 bg-blue-50/50'
+                                        }`}
+                                    >
+                                      {act.submissionMode === 'custom' || act.submissionMode === 'duo' ? (
+                                        <>
+                                          <Users className="h-3 w-3" />
+                                          <span>Custom (Max {act.maxTeamMembers || 3})</span>
+                                        </>
+                                      ) : (
+                                        <>
+                                          <User className="h-3 w-3" />
+                                          <span>Mono (Individual)</span>
+                                        </>
+                                      )}
+                                    </Badge>
+                                    {act.dueDate && (
+                                      <span className="text-[10px] text-amber-700 dark:text-amber-400 font-mono flex items-center gap-1">
+                                        <Calendar className="h-3 w-3" />
+                                        <span>Due: {act.dueDate} {act.dueTime || ''}</span>
+                                      </span>
+                                    )}
+                                    {act.allowedFormats && (
+                                      <span className="text-[10px] font-mono uppercase bg-slate-100 dark:bg-slate-800 px-1 rounded text-slate-600 dark:text-slate-300">
+                                        {act.allowedFormats}
+                                      </span>
+                                    )}
+                                  </>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center space-x-1.5">
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="text-xs h-7 gap-1 text-slate-500 hover:text-amber-600"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setPreviewActivity(act);
+                              }}
+                            >
+                              <Eye className="h-3.5 w-3.5" />
+                              <span className="hidden sm:inline">Preview</span>
+                            </Button>
+
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-7 w-7 text-blue-600 hover:text-blue-800 hover:bg-blue-50"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleOpenEdit(section.id, act);
+                              }}
+                              title="Edit Activity / Replace Document"
+                            >
+                              <Edit3 className="h-3.5 w-3.5" />
+                            </Button>
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              className="h-7 w-7 text-red-500 hover:text-red-700 hover:bg-red-50"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDeleteActivity(section.id, act.id);
+                              }}
+                              title="Delete Activity"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </div>
+                      );
+                    })}
+
+                    {(!section.activities || section.activities.length === 0) && (
+                      <div className="p-8 text-center text-xs text-slate-400 space-y-2">
+                        <p>No learning resources added to this topic yet.</p>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="text-xs h-7 gap-1 text-amber-700 border-amber-300 hover:bg-amber-50"
+                          onClick={() => handleOpenAdd(section.id)}
+                        >
+                          <PlusCircle className="h-3.5 w-3.5" />
+                          <span>Add First Resource</span>
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+
+            {sections.length === 0 && (
+              <div className="rounded-xl border border-dashed border-slate-200 dark:border-slate-800 p-8 text-center bg-white dark:bg-slate-900">
+                <BookOpen className="h-8 w-8 text-slate-400 mx-auto mb-2" />
+                <h4 className="text-sm font-bold text-slate-800 dark:text-slate-200">No Topics in this Course Syllabus</h4>
+                <p className="text-xs text-slate-500 max-w-sm mx-auto mt-0.5">
+                  This course has no topics yet. Click below to add your first syllabus topic.
+                </p>
+              </div>
+            )}
+
+            <div className="pt-2 flex justify-center">
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-xs border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-amber-500 hover:bg-amber-50/30 text-slate-700 dark:text-slate-300 gap-2 h-11 px-6 font-semibold w-full sm:w-auto transition-colors"
+                onClick={handleOpenAddSection}
+              >
+                <PlusCircle className="h-4 w-4 text-amber-600" />
+                <span>Add New Topic / Section to Syllabus</span>
+              </Button>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Add New Topic Modal Dialog */}
+      <Dialog open={isAddSectionOpen} onOpenChange={setIsAddSectionOpen}>
         <DialogContent className="sm:max-w-md">
+          <form onSubmit={handleSaveAddSection}>
+            <DialogHeader>
+              <DialogTitle className="text-base font-bold flex items-center gap-2">
+                <PlusCircle className="h-5 w-5 text-amber-600" />
+                <span>Add New Topic / Chapter</span>
+              </DialogTitle>
+              <DialogDescription className="text-xs text-slate-500">
+                Create a new pedagogical unit or chapter for {currentCourseCode}.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-4 py-3 text-xs">
+              <div className="space-y-1.5">
+                <label className="font-semibold text-slate-700 dark:text-slate-300">
+                  Topic Title *
+                </label>
+                <Input
+                  placeholder="e.g., Topic 4: ACID Transactions & Concurrency Control"
+                  value={newSectionTitle}
+                  onChange={(e) => setNewSectionTitle(e.target.value)}
+                  className="text-xs"
+                  required
+                  autoFocus
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="font-semibold text-slate-700 dark:text-slate-300">
+                  Learning Objectives / Syllabus Description
+                </label>
+                <Input
+                  placeholder="e.g., Transaction isolation levels, 2PL locking, serializability, and deadlock resolution."
+                  value={newSectionDesc}
+                  onChange={(e) => setNewSectionDesc(e.target.value)}
+                  className="text-xs"
+                />
+              </div>
+            </div>
+
+            <DialogFooter className="gap-2 sm:gap-0 pt-2 border-t">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setIsAddSectionOpen(false)}
+                className="text-xs"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                size="sm"
+                disabled={!newSectionTitle.trim()}
+                className="bg-amber-600 hover:bg-amber-700 text-white text-xs gap-1.5"
+              >
+                <PlusCircle className="h-3.5 w-3.5" />
+                <span>Create Topic</span>
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Topic Modal Dialog */}
+      <Dialog open={isEditSectionOpen} onOpenChange={setIsEditSectionOpen}>
+        <DialogContent className="sm:max-w-md">
+          <form onSubmit={handleSaveEditSection}>
+            <DialogHeader>
+              <DialogTitle className="text-base font-bold flex items-center gap-2">
+                <Edit3 className="h-5 w-5 text-blue-600" />
+                <span>Edit Topic Details</span>
+              </DialogTitle>
+              <DialogDescription className="text-xs text-slate-500">
+                Update the title and learning objectives for this syllabus topic.
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-4 py-3 text-xs">
+              <div className="space-y-1.5">
+                <label className="font-semibold text-slate-700 dark:text-slate-300">
+                  Topic Title *
+                </label>
+                <Input
+                  value={editSecTitle}
+                  onChange={(e) => setEditSecTitle(e.target.value)}
+                  className="text-xs"
+                  required
+                  autoFocus
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="font-semibold text-slate-700 dark:text-slate-300">
+                  Learning Objectives / Syllabus Description
+                </label>
+                <Input
+                  value={editSecDesc}
+                  onChange={(e) => setEditSecDesc(e.target.value)}
+                  className="text-xs"
+                  placeholder="Summary of objectives and covered concepts..."
+                />
+              </div>
+            </div>
+
+            <DialogFooter className="gap-2 sm:gap-0 pt-2 border-t">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setIsEditSectionOpen(false)}
+                className="text-xs"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                size="sm"
+                disabled={!editSecTitle.trim()}
+                className="bg-blue-600 hover:bg-blue-700 text-white text-xs gap-1.5"
+              >
+                <Check className="h-3.5 w-3.5" />
+                <span>Save Changes</span>
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Topic Confirmation Dialog */}
+      <Dialog open={isDeleteSectionOpen} onOpenChange={setIsDeleteSectionOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-base font-bold text-red-600 flex items-center gap-2">
+              <Trash2 className="h-5 w-5 text-red-600" />
+              <span>Delete Topic from Syllabus</span>
+            </DialogTitle>
+            <DialogDescription className="text-xs text-slate-500">
+              Confirm removal of this curricular chapter.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="py-3 space-y-3 text-xs text-slate-600 dark:text-slate-300">
+            <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-red-900 dark:text-red-200 space-y-1">
+              <p className="font-semibold text-xs flex items-center gap-1.5">
+                <AlertTriangle className="h-4 w-4 text-red-600 shrink-0" />
+                <span>Caution: Irreversible Action</span>
+              </p>
+              <p className="text-[11px] text-red-700 dark:text-red-300">
+                Are you sure you want to remove <strong className="font-bold underline">{deletingSec?.title}</strong>? All resources, lecture PDFs, videos, and assignments attached to this topic will be permanently removed from the syllabus.
+              </p>
+            </div>
+            {deletingSec && (
+              <p className="text-[11px] text-slate-500">
+                Attached educational resources: <strong className="text-slate-700 dark:text-slate-300">{deletingSec.activities.length} item(s)</strong>
+              </p>
+            )}
+          </div>
+
+          <DialogFooter className="gap-2 sm:gap-0 pt-2 border-t">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setIsDeleteSectionOpen(false)}
+              className="text-xs"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="destructive"
+              onClick={handleConfirmDeleteSection}
+              className="bg-red-600 hover:bg-red-700 text-white text-xs gap-1.5"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>Delete Topic</span>
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Add Resource Dialog with Supabase Storage File Upload */}
+      <Dialog open={isAddActivityOpen} onOpenChange={setIsAddActivityOpen}>
+        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-base font-bold">Add an Activity or Resource</DialogTitle>
             <DialogDescription className="text-xs">
-              Attach educational media or interactive assignments to this course section.
+              Attach educational documents, lecture slides, assignments, or video to this section.
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-4 py-2 text-xs">
             <div>
               <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                Activity Title
+                Resource Type
+              </label>
+              <div className="grid grid-cols-2 gap-2">
+                {[
+                  { type: 'document', label: 'Document / Handout', icon: FileText },
+                  { type: 'pdf', label: 'Slide Deck (PPTX/PDF)', icon: Presentation },
+                  { type: 'video', label: 'Video Lecture', icon: Video },
+                  { type: 'assignment', label: 'Student Assignment', icon: CheckSquare },
+                  { type: 'quiz', label: 'Timed Quiz', icon: HelpCircle },
+                  { type: 'link', label: 'Web Link / URL', icon: ExternalLink },
+                  { type: 'announcement', label: 'Announcement', icon: Megaphone },
+                ].map((item) => (
+                  <button
+                    key={item.type}
+                    type="button"
+                    onClick={() => {
+                      setNewActivityType(item.type as any);
+                      setSelectedFile(null);
+                    }}
+                    className={`flex items-center space-x-2 p-2.5 rounded border text-left transition-colors ${newActivityType === item.type
+                      ? 'border-amber-600 bg-amber-50/50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 font-semibold'
+                      : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
+                      }`}
+                  >
+                    <item.icon className="h-4 w-4 text-amber-600 shrink-0" />
+                    <span>{item.label}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                Resource Title *
               </label>
               <Input
                 placeholder="e.g., Lecture 5: Query Optimization Rules"
@@ -368,49 +1219,907 @@ export const TeacherCourses: React.FC = () => {
               />
             </div>
 
-            <div>
-              <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
-                Resource Type
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                {[
-                  { type: 'pdf', label: 'PDF Lecture / Notes', icon: FileText },
-                  { type: 'video', label: 'Video Lecture', icon: Video },
-                  { type: 'assignment', label: 'Student Assignment', icon: CheckSquare },
-                  { type: 'quiz', label: 'Timed Quiz', icon: HelpCircle },
-                ].map((item) => (
-                  <button
-                    key={item.type}
-                    type="button"
-                    onClick={() => setNewActivityType(item.type as any)}
-                    className={`flex items-center space-x-2 p-2.5 rounded border text-left transition-colors ${
-                      newActivityType === item.type
-                        ? 'border-amber-600 bg-amber-50/50 dark:bg-amber-950/30 text-amber-900 dark:text-amber-200 font-semibold'
-                        : 'border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800'
-                    }`}
-                  >
-                    <item.icon className="h-4 w-4 text-amber-600 shrink-0" />
-                    <span>{item.label}</span>
-                  </button>
-                ))}
+            {/* File Upload Zone for Document / Slide Deck */}
+            {(newActivityType === 'document' || newActivityType === 'pdf') && (
+              <div className="space-y-2">
+                <label className="font-semibold text-slate-700 dark:text-slate-300 block">
+                  Select Document File (PDF, DOCX, PPTX, TXT, ZIP)
+                </label>
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  accept=".pdf,.docx,.doc,.txt,.md,.zip,.pptx,.ppt,.xlsx"
+                  className="hidden"
+                  onChange={handleFileChange}
+                />
+                <div
+                  onClick={() => fileInputRef.current?.click()}
+                  className="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-lg p-4 text-center cursor-pointer hover:border-amber-500 hover:bg-amber-50/30 transition-colors"
+                >
+                  <FileUp className="h-6 w-6 text-amber-600 mx-auto mb-1.5" />
+                  <p className="font-medium text-slate-800 dark:text-slate-200 text-xs">
+                    {selectedFile ? selectedFile.name : 'Click to select document or slide file'}
+                  </p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    {selectedFile ? `${(selectedFile.size / (1024 * 1024)).toFixed(1)} MB` : 'Word (.docx), PDF, PPTX or Zip file'}
+                  </p>
+                </div>
               </div>
-            </div>
+            )}
+
+            {/* Video File / URL Input for Video */}
+            {newActivityType === 'video' && (
+              <div className="space-y-3">
+                <div>
+                  <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                    Upload MP4 Video File
+                  </label>
+                  <input
+                    type="file"
+                    ref={fileInputRef}
+                    accept="video/mp4,video/webm"
+                    className="hidden"
+                    onChange={handleFileChange}
+                  />
+                  <div
+                    onClick={() => fileInputRef.current?.click()}
+                    className="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-lg p-3 text-center cursor-pointer hover:border-blue-500 hover:bg-blue-50/30 transition-colors"
+                  >
+                    <Upload className="h-5 w-5 text-blue-600 mx-auto mb-1" />
+                    <p className="font-medium text-slate-800 dark:text-slate-200 text-xs">
+                      {selectedFile ? selectedFile.name : 'Click to choose MP4 video file'}
+                    </p>
+                    <p className="text-[10px] text-slate-400 mt-0.5">
+                      {selectedFile ? `${(selectedFile.size / (1024 * 1024)).toFixed(1)} MB` : 'Up to 50MB on Supabase Storage'}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="relative flex py-1 items-center">
+                  <div className="flex-grow border-t border-slate-200 dark:border-slate-800" />
+                  <span className="flex-shrink mx-2 text-[10px] text-slate-400 uppercase">OR Stream URL</span>
+                  <div className="flex-grow border-t border-slate-200 dark:border-slate-800" />
+                </div>
+
+                <div>
+                  <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                    Direct Video / YouTube / CDN URL
+                  </label>
+                  <div className="relative">
+                    <LinkIcon className="h-3.5 w-3.5 absolute left-2.5 top-2.5 text-slate-400" />
+                    <Input
+                      placeholder="https://example.com/lecture.mp4 or YouTube link"
+                      value={videoUrl}
+                      onChange={(e) => setVideoUrl(e.target.value)}
+                      className="text-xs pl-8"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {newActivityType === 'link' && (
+              <div>
+                <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                  External Web Resource URL
+                </label>
+                <div className="relative">
+                  <ExternalLink className="h-3.5 w-3.5 absolute left-2.5 top-2.5 text-slate-400" />
+                  <Input
+                    placeholder="https://example.com/research-paper"
+                    value={videoUrl}
+                    onChange={(e) => setVideoUrl(e.target.value)}
+                    className="text-xs pl-8"
+                  />
+                </div>
+              </div>
+            )}
+
+            {newActivityType === 'announcement' && (
+              <div className="space-y-2 bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/60 rounded-lg p-3">
+                <label className="font-semibold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
+                  <Megaphone className="h-4 w-4 text-amber-600" />
+                  <span>Announcement Message</span>
+                </label>
+                <textarea
+                  rows={4}
+                  placeholder="Write an important notice or update for all enrolled students..."
+                  value={announcementBody}
+                  onChange={(e) => setAnnouncementBody(e.target.value)}
+                  className="w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                />
+                <p className="text-[11px] text-amber-700 dark:text-amber-400">
+                  All students enrolled in this module will be notified immediately.
+                </p>
+              </div>
+            )}
+
+            {newActivityType === 'assignment' && (
+              <div className="space-y-3 bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/60 rounded-lg p-3">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-emerald-900 dark:text-emerald-300 text-xs flex items-center gap-1.5">
+                    <CheckSquare className="h-4 w-4 text-emerald-600" />
+                    Student Assignment Configuration
+                  </span>
+                  <Badge variant="outline" className="text-[10px] border-emerald-300 text-emerald-700">
+                    Official Rubric
+                  </Badge>
+                </div>
+
+                {/* Submission Mode: Mono vs Custom */}
+                <div>
+                  <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1 text-xs">
+                    Submission Mode *
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setAssignmentSubmissionMode('mono')}
+                      className={`p-2 rounded border text-left flex items-center gap-2 text-xs transition-colors ${assignmentSubmissionMode === 'mono'
+                        ? 'border-emerald-600 bg-white dark:bg-slate-900 text-emerald-900 dark:text-emerald-200 font-semibold ring-1 ring-emerald-500 shadow-xs'
+                        : 'border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-white/60'
+                        }`}
+                    >
+                      <div className="h-7 w-7 rounded bg-emerald-100 dark:bg-emerald-950 flex items-center justify-center shrink-0 text-emerald-700 dark:text-emerald-300">
+                        <User className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <div className="font-semibold text-xs">Mono (Individual)</div>
+                        <div className="text-[10px] text-slate-500">Solo student submission</div>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAssignmentSubmissionMode('custom')}
+                      className={`p-2 rounded border text-left flex items-center gap-2 text-xs transition-colors ${assignmentSubmissionMode === 'custom'
+                        ? 'border-emerald-600 bg-white dark:bg-slate-900 text-emerald-900 dark:text-emerald-200 font-semibold ring-1 ring-emerald-500 shadow-xs'
+                        : 'border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-white/60'
+                        }`}
+                    >
+                      <div className="h-7 w-7 rounded bg-purple-100 dark:bg-purple-950 flex items-center justify-center shrink-0 text-purple-700 dark:text-purple-300">
+                        <Users className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <div className="font-semibold text-xs">Custom (Solo or Team)</div>
+                        <div className="text-[10px] text-slate-500">Solo or team up with classmate</div>
+                      </div>
+                    </button>
+                  </div>
+
+                  {assignmentSubmissionMode === 'custom' && (
+                    <div className="mt-2 p-2.5 rounded-lg bg-purple-50/80 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800/60 flex items-center justify-between gap-3 animate-in fade-in">
+                      <div className="flex items-center gap-2">
+                        <Users className="h-4 w-4 text-purple-600 dark:text-purple-400 shrink-0" />
+                        <div>
+                          <span className="text-xs font-semibold text-purple-950 dark:text-purple-200 block">
+                            Max Team Members *
+                          </span>
+                          <span className="text-[10px] text-purple-700/80 dark:text-purple-400 block">
+                            Specify the maximum student team size permitted
+                          </span>
+                        </div>
+                      </div>
+                      <select
+                        value={assignmentMaxTeamMembers}
+                        onChange={(e) => setAssignmentMaxTeamMembers(Number(e.target.value))}
+                        className="text-xs font-bold h-8 rounded-md border border-purple-300 dark:border-purple-700 bg-white dark:bg-slate-900 px-2.5 text-purple-950 dark:text-purple-100 shadow-xs"
+                      >
+                        <option value={2}>2 Members (Binôme)</option>
+                        <option value={3}>3 Members (Trinôme)</option>
+                        <option value={4}>4 Members (Quadrinôme)</option>
+                        <option value={5}>5 Members</option>
+                        <option value={6}>6 Members</option>
+                      </select>
+                    </div>
+                  )}
+                </div>
+
+                {/* Deadline: Date and Time */}
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between mb-1 text-xs">
+                      <span>Deadline Date *</span>
+                      <button
+                        type="button"
+                        onClick={() => setAssignmentDueDate(getTodayDateString())}
+                        className="text-[10px] text-blue-600 dark:text-blue-400 hover:underline font-normal"
+                      >
+                        Today
+                      </button>
+                    </label>
+                    <Input
+                      type="date"
+                      value={assignmentDueDate}
+                      onChange={(e) => setAssignmentDueDate(e.target.value)}
+                      className="text-xs h-8 bg-white dark:bg-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1 text-xs">
+                      Deadline Time *
+                    </label>
+                    <Input
+                      type="time"
+                      value={assignmentDueTime}
+                      onChange={(e) => setAssignmentDueTime(e.target.value)}
+                      className="text-xs h-8 bg-white dark:bg-slate-900"
+                    />
+                  </div>
+                </div>
+
+                {/* Allowed Formats and Max Marks */}
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1 text-xs">
+                      Allowed Document Types *
+                    </label>
+                    <select
+                      value={assignmentAllowedFormats}
+                      onChange={(e) => setAssignmentAllowedFormats(e.target.value)}
+                      className="w-full text-xs h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-slate-900 dark:text-slate-100"
+                    >
+                      <option value=".pdf">PDF Document Only (.pdf)</option>
+                      <option value=".zip,.rar,.tar.gz">Source Code Archive (.zip, .rar)</option>
+                      <option value=".docx,.doc">Word Document (.docx, .doc)</option>
+                      <option value=".pdf,.zip">PDF or Zip Archive (.pdf, .zip)</option>
+                      <option value=".pdf,.docx,.zip,.txt">Any Document / Code (.pdf, .docx, .zip)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1 text-xs">
+                      Max Score (Scale)
+                    </label>
+                    <Input
+                      type="number"
+                      step="0.5"
+                      min="1"
+                      max="100"
+                      value={assignmentMaxPoints}
+                      onChange={(e) => setAssignmentMaxPoints(Number(e.target.value) || 20)}
+                      className="text-xs h-8 bg-white dark:bg-slate-900"
+                    />
+                  </div>
+                </div>
+
+                {/* Instructions */}
+                <div>
+                  <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1 text-xs">
+                    Assignment Guidelines & Prompt (Optional)
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={assignmentInstructions}
+                    onChange={(e) => setAssignmentInstructions(e.target.value)}
+                    placeholder="Instructions for students: deliverables, project structure, grading rubric..."
+                    className="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                  />
+                </div>
+              </div>
+            )}
+
+            {uploadMessage && (
+              <div className="p-2 bg-emerald-50 text-emerald-800 text-xs rounded border border-emerald-200 flex items-center gap-1.5">
+                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                <span>{uploadMessage}</span>
+              </div>
+            )}
           </div>
 
           <DialogFooter>
-            <Button variant="outline" size="sm" onClick={() => setIsAddActivityOpen(false)}>
+            <Button variant="outline" size="sm" onClick={() => setIsAddActivityOpen(false)} disabled={isUploading}>
               Cancel
             </Button>
             <Button
               size="sm"
-              className="bg-amber-600 hover:bg-amber-700 text-white"
-              onClick={() => setIsAddActivityOpen(false)}
+              className="bg-amber-600 hover:bg-amber-700 text-white gap-1.5"
+              onClick={handleSaveActivity}
+              disabled={isUploading || !newActivityTitle.trim()}
             >
-              Add to Course
+              {isUploading ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <span>Saving & Uploading...</span>
+                </>
+              ) : (
+                <span>Add to Course</span>
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* Edit Resource Dialog */}
+      <Dialog open={isEditActivityOpen} onOpenChange={setIsEditActivityOpen}>
+        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-base font-bold">Edit Resource / Activity</DialogTitle>
+            <DialogDescription className="text-xs">
+              Update the resource title, attachment file, external link, or publication status.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2 text-xs">
+            <div>
+              <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                Resource Title *
+              </label>
+              <Input
+                value={editTitle}
+                onChange={(e) => setEditTitle(e.target.value)}
+                placeholder="e.g. Lecture 1: Core Concepts"
+                className="text-xs"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                  Resource Type
+                </label>
+                <select
+                  value={editType}
+                  onChange={(e) => setEditType(e.target.value as any)}
+                  className="w-full text-xs h-9 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-slate-900 dark:text-slate-100"
+                >
+                  <option value="document">Document (Word, PDF, TXT)</option>
+                  <option value="pdf">Slide Deck (PPTX, PDF)</option>
+                  <option value="video">Video Lecture</option>
+                  <option value="assignment">Assignment</option>
+                  <option value="quiz">Timed Quiz</option>
+                  <option value="link">External Link</option>
+                  <option value="announcement">Announcement</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                  Status
+                </label>
+                <select
+                  value={editStatus}
+                  onChange={(e) => setEditStatus(e.target.value as any)}
+                  className="w-full text-xs h-9 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-slate-900 dark:text-slate-100"
+                >
+                  <option value="Published">Published</option>
+                  <option value="Draft">Draft</option>
+                  <option value="Hidden">Hidden</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Replace Document */}
+            {(editType === 'document' || editType === 'pdf') && (
+              <div className="space-y-2">
+                <label className="font-semibold text-slate-700 dark:text-slate-300 block">
+                  Replace Attached Document (Optional)
+                </label>
+                <input
+                  type="file"
+                  ref={editFileInputRef}
+                  accept=".pdf,.docx,.doc,.txt,.md,.zip,.pptx,.ppt,.xlsx"
+                  className="hidden"
+                  onChange={handleEditFileChange}
+                />
+                <div
+                  onClick={() => editFileInputRef.current?.click()}
+                  className="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-lg p-3 text-center cursor-pointer hover:border-blue-500 hover:bg-blue-50/20"
+                >
+                  <FileUp className="h-5 w-5 text-blue-600 mx-auto mb-1" />
+                  <p className="font-medium text-slate-800 dark:text-slate-200 text-xs truncate">
+                    {editFile ? editFile.name : (editingActivity?.fileName || 'Click to upload replacement file')}
+                  </p>
+                  <p className="text-[10px] text-slate-400 mt-0.5">
+                    {editFile ? `${(editFile.size / (1024 * 1024)).toFixed(1)} MB` : (editingActivity?.fileSize || 'PDF, DOCX, TXT, PPTX')}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {(editType === 'video' || editType === 'link') && (
+              <div>
+                <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                  {editType === 'video' ? 'Video Stream URL' : 'External Web URL'}
+                </label>
+                <Input
+                  value={editUrl}
+                  onChange={(e) => setEditUrl(e.target.value)}
+                  placeholder="https://..."
+                  className="text-xs"
+                />
+              </div>
+            )}
+
+            {editType === 'announcement' && (
+              <div className="space-y-2 bg-amber-50/50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900/60 rounded-lg p-3">
+                <label className="font-semibold text-amber-900 dark:text-amber-200 flex items-center gap-1.5">
+                  <Megaphone className="h-4 w-4 text-amber-600" />
+                  <span>Announcement Message</span>
+                </label>
+                <textarea
+                  rows={4}
+                  placeholder="Write an important notice or update for all enrolled students..."
+                  value={editInstructions}
+                  onChange={(e) => setEditInstructions(e.target.value)}
+                  className="w-full rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                />
+              </div>
+            )}
+
+            {editType === 'assignment' && (
+              <div className="space-y-3 bg-emerald-50/50 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900/60 rounded-lg p-3">
+                <div className="flex items-center justify-between">
+                  <span className="font-semibold text-emerald-900 dark:text-emerald-300 text-xs flex items-center gap-1.5">
+                    <CheckSquare className="h-4 w-4 text-emerald-600" />
+                    Student Assignment Configuration
+                  </span>
+                  <Badge variant="outline" className="text-[10px] border-emerald-300 text-emerald-700">
+                    Official Rubric
+                  </Badge>
+                </div>
+
+                {/* Submission Mode: Mono vs Custom */}
+                <div>
+                  <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1 text-xs">
+                    Submission Mode *
+                  </label>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setEditSubmissionMode('mono')}
+                      className={`p-2 rounded border text-left flex items-center gap-2 text-xs transition-colors ${editSubmissionMode === 'mono'
+                        ? 'border-emerald-600 bg-white dark:bg-slate-900 text-emerald-900 dark:text-emerald-200 font-semibold ring-1 ring-emerald-500 shadow-xs'
+                        : 'border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-white/60'
+                        }`}
+                    >
+                      <div className="h-7 w-7 rounded bg-emerald-100 dark:bg-emerald-950 flex items-center justify-center shrink-0 text-emerald-700 dark:text-emerald-300">
+                        <User className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <div className="font-semibold text-xs">Mono (Individual)</div>
+                        <div className="text-[10px] text-slate-500">Solo student submission</div>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditSubmissionMode('custom')}
+                      className={`p-2 rounded border text-left flex items-center gap-2 text-xs transition-colors ${editSubmissionMode === 'custom'
+                        ? 'border-emerald-600 bg-white dark:bg-slate-900 text-emerald-900 dark:text-emerald-200 font-semibold ring-1 ring-emerald-500 shadow-xs'
+                        : 'border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-white/60'
+                        }`}
+                    >
+                      <div className="h-7 w-7 rounded bg-purple-100 dark:bg-purple-950 flex items-center justify-center shrink-0 text-purple-700 dark:text-purple-300">
+                        <Users className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <div className="font-semibold text-xs">Custom (Solo or Team)</div>
+                        <div className="text-[10px] text-slate-500">Solo or team up with classmate</div>
+                      </div>
+                    </button>
+                  </div>
+
+                  {editSubmissionMode === 'custom' && (
+                    <div className="mt-2 p-2.5 rounded-lg bg-purple-50/80 dark:bg-purple-950/30 border border-purple-200 dark:border-purple-800/60 flex items-center justify-between gap-3 animate-in fade-in">
+                      <div className="flex items-center gap-2">
+                        <Users className="h-4 w-4 text-purple-600 dark:text-purple-400 shrink-0" />
+                        <div>
+                          <span className="text-xs font-semibold text-purple-950 dark:text-purple-200 block">
+                            Max Team Members *
+                          </span>
+                          <span className="text-[10px] text-purple-700/80 dark:text-purple-400 block">
+                            Specify the maximum student team size permitted
+                          </span>
+                        </div>
+                      </div>
+                      <select
+                        value={editMaxTeamMembers}
+                        onChange={(e) => setEditMaxTeamMembers(Number(e.target.value))}
+                        className="text-xs font-bold h-8 rounded-md border border-purple-300 dark:border-purple-700 bg-white dark:bg-slate-900 px-2.5 text-purple-950 dark:text-purple-100 shadow-xs"
+                      >
+                        <option value={2}>2 Members (Binôme)</option>
+                        <option value={3}>3 Members (Trinôme)</option>
+                        <option value={4}>4 Members (Quadrinôme)</option>
+                        <option value={5}>5 Members</option>
+                        <option value={6}>6 Members</option>
+                      </select>
+                    </div>
+                  )}
+                </div>
+
+                {/* Deadline: Date and Time */}
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between mb-1 text-xs">
+                      <span>Deadline Date *</span>
+                      <button
+                        type="button"
+                        onClick={() => setEditDueDate(getTodayDateString())}
+                        className="text-[10px] text-blue-600 dark:text-blue-400 hover:underline font-normal"
+                      >
+                        Today
+                      </button>
+                    </label>
+                    <Input
+                      type="date"
+                      value={editDueDate}
+                      onChange={(e) => setEditDueDate(e.target.value)}
+                      className="text-xs h-8 bg-white dark:bg-slate-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1 text-xs">
+                      Deadline Time *
+                    </label>
+                    <Input
+                      type="time"
+                      value={editDueTime}
+                      onChange={(e) => setEditDueTime(e.target.value)}
+                      className="text-xs h-8 bg-white dark:bg-slate-900"
+                    />
+                  </div>
+                </div>
+
+                {/* Allowed Formats and Max Marks */}
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1 text-xs">
+                      Allowed Document Types *
+                    </label>
+                    <select
+                      value={editAllowedFormats}
+                      onChange={(e) => setEditAllowedFormats(e.target.value)}
+                      className="w-full text-xs h-8 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 text-slate-900 dark:text-slate-100"
+                    >
+                      <option value=".pdf">PDF Document Only (.pdf)</option>
+                      <option value=".zip,.rar,.tar.gz">Source Code Archive (.zip, .rar)</option>
+                      <option value=".docx,.doc">Word Document (.docx, .doc)</option>
+                      <option value=".pdf,.zip">PDF or Zip Archive (.pdf, .zip)</option>
+                      <option value=".pdf,.docx,.zip,.txt">Any Document / Code (.pdf, .docx, .zip)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1 text-xs">
+                      Max Score (Scale)
+                    </label>
+                    <Input
+                      type="number"
+                      step="0.5"
+                      min="1"
+                      max="100"
+                      value={editMaxPoints}
+                      onChange={(e) => setEditMaxPoints(Number(e.target.value) || 20)}
+                      className="text-xs h-8 bg-white dark:bg-slate-900"
+                    />
+                  </div>
+                </div>
+
+                {/* Instructions */}
+                <div>
+                  <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1 text-xs">
+                    Assignment Guidelines & Prompt (Optional)
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={editInstructions}
+                    onChange={(e) => setEditInstructions(e.target.value)}
+                    placeholder="Instructions for students: deliverables, project structure, grading rubric..."
+                    className="w-full text-xs rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-emerald-500"
+                  />
+                </div>
+              </div>
+            )}
+
+            {editMessage && (
+              <div className="p-2 bg-emerald-50 text-emerald-800 text-xs rounded border border-emerald-200 flex items-center gap-1.5">
+                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                <span>{editMessage}</span>
+              </div>
+            )}
+          </div>
+
+          <DialogFooter>
+            <Button variant="outline" size="sm" onClick={() => setIsEditActivityOpen(false)} disabled={isUpdatingActivity}>
+              Cancel
+            </Button>
+            <Button
+              size="sm"
+              className="bg-blue-600 hover:bg-blue-700 text-white gap-1.5"
+              onClick={handleUpdateActivity}
+              disabled={isUpdatingActivity || !editTitle.trim()}
+            >
+              {isUpdatingActivity ? (
+                <>
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <span>Updating...</span>
+                </>
+              ) : (
+                <span>Save Changes</span>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* CREATE NEW MODULE MODAL (Department -> Field -> Year/Stage -> Semester) */}
+      <Dialog open={isCreateCourseOpen} onOpenChange={setIsCreateCourseOpen}>
+        <DialogContent className="sm:max-w-[560px] p-6 max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <div className="flex items-center gap-2">
+              <span className="h-8 w-8 rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-400 flex items-center justify-center font-bold">
+                <PlusCircle className="h-5 w-5" />
+              </span>
+              <div>
+                <DialogTitle className="text-base font-bold text-slate-900 dark:text-white">
+                  Create New Curricular Module
+                </DialogTitle>
+                <DialogDescription className="text-xs text-slate-500">
+                  Assign this module to an official Department, Field / Specialty, Academic Stage, and Semester.
+                </DialogDescription>
+              </div>
+            </div>
+          </DialogHeader>
+
+          <form onSubmit={handleCreateNewModule} className="space-y-4 pt-2">
+            {createFeedback && (
+              <div className="p-2.5 rounded bg-red-50 text-red-700 border border-red-200 text-xs">
+                {createFeedback}
+              </div>
+            )}
+
+            {/* Hierarchy Assignment: Department, Stage & Field */}
+            <div className="space-y-3 p-3 rounded-lg bg-slate-50 dark:bg-slate-900/50 border border-slate-200 dark:border-slate-800">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1">
+                    <Building2 className="h-3.5 w-3.5 text-blue-600" />
+                    <span>Department *</span>
+                  </label>
+                  <select
+                    value={modDeptName}
+                    onChange={(e) => {
+                      setModDeptName(e.target.value);
+                      const isMaster = modDegreeStage === 'Master';
+                      const matchingPrograms = progsList.filter(
+                        (p) =>
+                          p.departmentName === e.target.value &&
+                          (isMaster ? p.degreeType === 'master' : (p.degreeType === 'licence' || !p.degreeType))
+                      );
+                      if (matchingPrograms.length > 0) {
+                        setModProgramName(matchingPrograms[0].name);
+                      }
+                    }}
+                    className="w-full text-xs h-9 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                    required
+                  >
+                    {deptsList.map((d) => (
+                      <option key={d.id} value={d.name}>
+                        {d.name} ({d.code})
+                      </option>
+                    ))}
+                    {deptsList.length === 0 && (
+                      <option value="Department of Computer Science">Department of Computer Science</option>
+                    )}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1">
+                    <GraduationCap className="h-3.5 w-3.5 text-amber-600" />
+                    <span>Degree Stage *</span>
+                  </label>
+                  <select
+                    value={modDegreeStage}
+                    onChange={(e) => {
+                      const st = e.target.value as 'Bachelor' | 'Master';
+                      setModDegreeStage(st);
+                      setModYear(st === 'Bachelor' ? 'L3' : 'M1');
+                      const isMaster = st === 'Master';
+                      const matchingPrograms = progsList.filter((p) =>
+                        isMaster ? p.degreeType === 'master' : (p.degreeType === 'licence' || !p.degreeType)
+                      );
+                      if (matchingPrograms.length > 0) {
+                        setModProgramName(matchingPrograms[0].name);
+                      }
+                    }}
+                    className="w-full text-xs h-9 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-900 dark:text-slate-100"
+                  >
+                    <option value="Bachelor">Licence (Bachelor • 3-Year)</option>
+                    <option value="Master">Master (Graduate • 2-Year)</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1 flex items-center gap-1">
+                  <BookOpen className="h-3.5 w-3.5 text-purple-600" />
+                  <span>Field / Specialty Track *</span>
+                </label>
+                <select
+                  value={modProgramName}
+                  onChange={(e) => setModProgramName(e.target.value)}
+                  className="w-full text-xs h-9 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  required
+                >
+                  {progsList
+                    .filter((p) =>
+                      modDegreeStage === 'Master'
+                        ? p.degreeType === 'master'
+                        : (p.degreeType === 'licence' || !p.degreeType)
+                    )
+                    .map((p) => (
+                      <option key={p.id} value={p.name}>
+                        {p.name.replace(/^(Licence in|Master in|Licence|Master)\s+/i, '')} ({p.code})
+                      </option>
+                    ))}
+                  {progsList.length === 0 && (
+                    <option value="Licence in Computer Science">Computer Science</option>
+                  )}
+                </select>
+              </div>
+            </div>
+
+            {/* Year & Semester */}
+            <div className="grid grid-cols-2 gap-3">
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Year Level *
+                </label>
+                <select
+                  value={modYear}
+                  onChange={(e) => setModYear(e.target.value as any)}
+                  className="w-full text-xs h-9 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-900 dark:text-slate-100 font-mono"
+                  required
+                >
+                  {modDegreeStage === 'Bachelor' ? (
+                    <>
+                      <option value="L1">L1 (Year 1)</option>
+                      <option value="L2">L2 (Year 2)</option>
+                      <option value="L3">L3 (Year 3)</option>
+                    </>
+                  ) : (
+                    <>
+                      <option value="M1">M1 (Master 1)</option>
+                      <option value="M2">M2 (Master 2)</option>
+                    </>
+                  )}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Semester *
+                </label>
+                <select
+                  value={modSemester}
+                  onChange={(e) => setModSemester(e.target.value as 'S1' | 'S2')}
+                  className="w-full text-xs h-9 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-900 dark:text-slate-100 font-mono"
+                  required
+                >
+                  <option value="S1">S1 (Fall)</option>
+                  <option value="S2">S2 (Spring)</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Module Identifiers */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Module Code *
+                </label>
+                <Input
+                  value={modCode}
+                  onChange={(e) => setModCode(e.target.value)}
+                  placeholder="e.g. CS 401"
+                  className="text-xs h-9 font-mono uppercase"
+                  required
+                />
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Module Title *
+                </label>
+                <Input
+                  value={modTitle}
+                  onChange={(e) => setModTitle(e.target.value)}
+                  placeholder="e.g. Advanced Distributed Systems & Cloud"
+                  className="text-xs h-9"
+                  required
+                />
+              </div>
+            </div>
+
+            {/* ECTS Credits & Theme Color */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  ECTS Credits
+                </label>
+                <Input
+                  type="number"
+                  step="0.5"
+                  value={modCredits}
+                  onChange={(e) => setModCredits(e.target.value)}
+                  className="text-xs h-9 font-mono"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                  Banner Color Theme
+                </label>
+                <select
+                  value={modColor}
+                  onChange={(e) => setModColor(e.target.value)}
+                  className="w-full text-xs h-9 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-900 dark:text-slate-100"
+                >
+                  <option value="from-blue-600 to-indigo-700">Blue &bull; Indigo</option>
+                  <option value="from-purple-600 to-violet-800">Purple &bull; Violet</option>
+                  <option value="from-emerald-600 to-teal-700">Emerald &bull; Teal</option>
+                  <option value="from-amber-600 to-orange-700">Amber &bull; Orange</option>
+                  <option value="from-rose-600 to-red-700">Rose &bull; Crimson</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+                Pedagogical Objectives & Description
+              </label>
+              <textarea
+                value={modDescription}
+                onChange={(e) => setModDescription(e.target.value)}
+                placeholder="Core topics, learning outcomes, and prerequisites covered in this syllabus..."
+                rows={2}
+                className="w-full text-xs rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 p-2 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              />
+            </div>
+
+            <DialogFooter className="pt-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setIsCreateCourseOpen(false)}
+                disabled={createLoading}
+                className="text-xs"
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                disabled={createLoading}
+                size="sm"
+                className="bg-amber-600 hover:bg-amber-700 text-white text-xs gap-1.5 shadow-sm"
+              >
+                {createLoading ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <span>Publishing Module...</span>
+                  </>
+                ) : (
+                  <>
+                    <PlusCircle className="h-3.5 w-3.5" />
+                    <span>Publish Module to Curriculum</span>
+                  </>
+                )}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* SECURE HIGH-FRICTION MODULE DELETION DIALOG */}
+      <SecureDeleteModuleDialog
+        open={isDeleteDialogOpen}
+        onOpenChange={setIsDeleteDialogOpen}
+        moduleCode={activeCourse?.code || ''}
+        moduleTitle={activeCourse?.title || ''}
+        department={activeCourse?.department}
+        onConfirm={handleConfirmDeleteModule}
+      />
     </div>
   );
 };

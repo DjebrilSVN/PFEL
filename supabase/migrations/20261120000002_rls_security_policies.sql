@@ -106,6 +106,7 @@ $$;
 -- 3. Profiles Policies
 -- ==============================================================================
 
+DROP POLICY IF EXISTS "profiles_select_policy" ON public.profiles;
 CREATE POLICY "profiles_select_policy" ON public.profiles
     FOR SELECT TO authenticated
     USING (
@@ -114,6 +115,7 @@ CREATE POLICY "profiles_select_policy" ON public.profiles
         OR public.auth_user_has_role('teacher')
     );
 
+DROP POLICY IF EXISTS "profiles_update_policy" ON public.profiles;
 CREATE POLICY "profiles_update_policy" ON public.profiles
     FOR UPDATE TO authenticated
     USING (
@@ -129,37 +131,60 @@ CREATE POLICY "profiles_update_policy" ON public.profiles
 -- 4. University Structure Policies
 -- ==============================================================================
 
+DROP POLICY IF EXISTS "university_structure_read_public" ON public.universities;
 CREATE POLICY "university_structure_read_public" ON public.universities FOR SELECT TO authenticated USING (true);
+DROP POLICY IF EXISTS "faculties_read_public" ON public.faculties;
 CREATE POLICY "faculties_read_public" ON public.faculties FOR SELECT TO authenticated USING (true);
+DROP POLICY IF EXISTS "departments_read_public" ON public.departments;
 CREATE POLICY "departments_read_public" ON public.departments FOR SELECT TO authenticated USING (true);
+DROP POLICY IF EXISTS "programs_read_public" ON public.academic_programs;
 CREATE POLICY "programs_read_public" ON public.academic_programs FOR SELECT TO authenticated USING (true);
+DROP POLICY IF EXISTS "specialties_read_public" ON public.specialties;
 CREATE POLICY "specialties_read_public" ON public.specialties FOR SELECT TO authenticated USING (true);
+DROP POLICY IF EXISTS "years_read_public" ON public.academic_years;
 CREATE POLICY "years_read_public" ON public.academic_years FOR SELECT TO authenticated USING (true);
+DROP POLICY IF EXISTS "levels_read_public" ON public.academic_levels;
 CREATE POLICY "levels_read_public" ON public.academic_levels FOR SELECT TO authenticated USING (true);
+DROP POLICY IF EXISTS "semesters_read_public" ON public.semesters;
 CREATE POLICY "semesters_read_public" ON public.semesters FOR SELECT TO authenticated USING (true);
+DROP POLICY IF EXISTS "modules_read_public" ON public.modules;
 CREATE POLICY "modules_read_public" ON public.modules FOR SELECT TO authenticated USING (true);
 
 -- Admin CRUD on Academic Hierarchy
+DROP POLICY IF EXISTS "admin_crud_universities" ON public.universities;
 CREATE POLICY "admin_crud_universities" ON public.universities FOR ALL TO authenticated USING (public.auth_user_has_role('admin'));
+DROP POLICY IF EXISTS "admin_crud_faculties" ON public.faculties;
 CREATE POLICY "admin_crud_faculties" ON public.faculties FOR ALL TO authenticated USING (public.auth_user_has_role('admin'));
+DROP POLICY IF EXISTS "admin_crud_departments" ON public.departments;
 CREATE POLICY "admin_crud_departments" ON public.departments FOR ALL TO authenticated USING (public.auth_user_has_role('admin'));
+DROP POLICY IF EXISTS "admin_crud_programs" ON public.academic_programs;
 CREATE POLICY "admin_crud_programs" ON public.academic_programs FOR ALL TO authenticated USING (public.auth_user_has_role('admin'));
+DROP POLICY IF EXISTS "admin_crud_specialties" ON public.specialties;
 CREATE POLICY "admin_crud_specialties" ON public.specialties FOR ALL TO authenticated USING (public.auth_user_has_role('admin'));
+DROP POLICY IF EXISTS "admin_crud_years" ON public.academic_years;
 CREATE POLICY "admin_crud_years" ON public.academic_years FOR ALL TO authenticated USING (public.auth_user_has_role('admin'));
+DROP POLICY IF EXISTS "admin_crud_levels" ON public.academic_levels;
 CREATE POLICY "admin_crud_levels" ON public.academic_levels FOR ALL TO authenticated USING (public.auth_user_has_role('admin'));
+DROP POLICY IF EXISTS "admin_crud_semesters" ON public.semesters;
 CREATE POLICY "admin_crud_semesters" ON public.semesters FOR ALL TO authenticated USING (public.auth_user_has_role('admin'));
+DROP POLICY IF EXISTS "admin_crud_modules" ON public.modules;
 CREATE POLICY "admin_crud_modules" ON public.modules FOR ALL TO authenticated USING (public.auth_user_has_role('admin'));
+DROP POLICY IF EXISTS "admin_crud_enrollments" ON public.student_enrollments;
 CREATE POLICY "admin_crud_enrollments" ON public.student_enrollments FOR ALL TO authenticated USING (public.auth_user_has_role('admin'));
+DROP POLICY IF EXISTS "admin_crud_assignments" ON public.teacher_assignments;
 CREATE POLICY "admin_crud_assignments" ON public.teacher_assignments FOR ALL TO authenticated USING (public.auth_user_has_role('admin'));
 
 -- Student & Teacher read access to enrollments
+DROP POLICY IF EXISTS "student_read_own_enrollment" ON public.student_enrollments;
 CREATE POLICY "student_read_own_enrollment" ON public.student_enrollments FOR SELECT TO authenticated USING (student_id = auth.uid());
+DROP POLICY IF EXISTS "teacher_read_own_assignment" ON public.teacher_assignments;
 CREATE POLICY "teacher_read_own_assignment" ON public.teacher_assignments FOR SELECT TO authenticated USING (teacher_id = auth.uid());
 
 -- ==============================================================================
 -- 5. Courses & Content Policies
 -- ==============================================================================
 
+DROP POLICY IF EXISTS "courses_select_policy" ON public.courses;
 CREATE POLICY "courses_select_policy" ON public.courses
     FOR SELECT TO authenticated
     USING (
@@ -168,6 +193,7 @@ CREATE POLICY "courses_select_policy" ON public.courses
         OR public.auth_user_has_role('admin')
     );
 
+DROP POLICY IF EXISTS "courses_teacher_crud" ON public.courses;
 CREATE POLICY "courses_teacher_crud" ON public.courses
     FOR ALL TO authenticated
     USING (
@@ -175,43 +201,59 @@ CREATE POLICY "courses_teacher_crud" ON public.courses
         OR public.auth_user_has_role('admin')
     );
 
+DROP POLICY IF EXISTS "sections_select" ON public.course_sections;
 CREATE POLICY "sections_select" ON public.course_sections FOR SELECT TO authenticated USING (true);
+DROP POLICY IF EXISTS "sections_manage" ON public.course_sections;
 CREATE POLICY "sections_manage" ON public.course_sections FOR ALL TO authenticated USING (public.auth_user_has_role('teacher') OR public.auth_user_has_role('admin'));
 
+DROP POLICY IF EXISTS "lessons_select" ON public.lessons;
 CREATE POLICY "lessons_select" ON public.lessons FOR SELECT TO authenticated USING (is_published = true OR public.auth_user_has_role('teacher') OR public.auth_user_has_role('admin'));
+DROP POLICY IF EXISTS "lessons_manage" ON public.lessons;
 CREATE POLICY "lessons_manage" ON public.lessons FOR ALL TO authenticated USING (public.auth_user_has_role('teacher') OR public.auth_user_has_role('admin'));
 
+DROP POLICY IF EXISTS "resources_select" ON public.lesson_resources;
 CREATE POLICY "resources_select" ON public.lesson_resources FOR SELECT TO authenticated USING (true);
+DROP POLICY IF EXISTS "resources_manage" ON public.lesson_resources;
 CREATE POLICY "resources_manage" ON public.lesson_resources FOR ALL TO authenticated USING (public.auth_user_has_role('teacher') OR public.auth_user_has_role('admin'));
 
 -- Student progress is strictly owned by student
+DROP POLICY IF EXISTS "progress_own_select" ON public.lesson_progress;
 CREATE POLICY "progress_own_select" ON public.lesson_progress FOR SELECT TO authenticated USING (student_id = auth.uid() OR public.auth_user_has_role('teacher') OR public.auth_user_has_role('admin'));
+DROP POLICY IF EXISTS "progress_own_upsert" ON public.lesson_progress;
 CREATE POLICY "progress_own_upsert" ON public.lesson_progress FOR ALL TO authenticated USING (student_id = auth.uid()) WITH CHECK (student_id = auth.uid());
 
+DROP POLICY IF EXISTS "bookmarks_own" ON public.bookmarks;
 CREATE POLICY "bookmarks_own" ON public.bookmarks FOR ALL TO authenticated USING (student_id = auth.uid()) WITH CHECK (student_id = auth.uid());
 
 -- ==============================================================================
 -- 6. Question Banks & Examination Policies
 -- ==============================================================================
 
+DROP POLICY IF EXISTS "question_banks_access" ON public.question_banks;
 CREATE POLICY "question_banks_access" ON public.question_banks FOR ALL TO authenticated
     USING (created_by = auth.uid() OR public.auth_user_has_role('admin'));
 
+DROP POLICY IF EXISTS "questions_access" ON public.questions;
 CREATE POLICY "questions_access" ON public.questions FOR ALL TO authenticated
     USING (public.auth_user_has_role('teacher') OR public.auth_user_has_role('admin'));
 
+DROP POLICY IF EXISTS "question_options_teacher_access" ON public.question_options;
 CREATE POLICY "question_options_teacher_access" ON public.question_options FOR ALL TO authenticated
     USING (public.auth_user_has_role('teacher') OR public.auth_user_has_role('admin'));
 
+DROP POLICY IF EXISTS "assessments_select" ON public.assessments;
 CREATE POLICY "assessments_select" ON public.assessments FOR SELECT TO authenticated
     USING (status = 'published' OR public.auth_user_has_role('teacher') OR public.auth_user_has_role('admin'));
 
+DROP POLICY IF EXISTS "assessments_manage" ON public.assessments;
 CREATE POLICY "assessments_manage" ON public.assessments FOR ALL TO authenticated
     USING (public.auth_user_has_role('teacher') OR public.auth_user_has_role('admin'));
 
+DROP POLICY IF EXISTS "attempts_student_access" ON public.assessment_attempts;
 CREATE POLICY "attempts_student_access" ON public.assessment_attempts FOR SELECT TO authenticated
     USING (student_id = auth.uid() OR public.auth_user_has_role('teacher') OR public.auth_user_has_role('admin'));
 
+DROP POLICY IF EXISTS "student_answers_access" ON public.student_answers;
 CREATE POLICY "student_answers_access" ON public.student_answers FOR SELECT TO authenticated
     USING (
         EXISTS (
@@ -221,6 +263,7 @@ CREATE POLICY "student_answers_access" ON public.student_answers FOR SELECT TO a
         )
     );
 
+DROP POLICY IF EXISTS "student_answers_insert_update" ON public.student_answers;
 CREATE POLICY "student_answers_insert_update" ON public.student_answers FOR ALL TO authenticated
     USING (
         EXISTS (
@@ -237,6 +280,7 @@ CREATE POLICY "student_answers_insert_update" ON public.student_answers FOR ALL 
 -- ==============================================================================
 
 -- Students can ONLY view grades if locked/published
+DROP POLICY IF EXISTS "module_grades_student_select" ON public.module_grades;
 CREATE POLICY "module_grades_student_select" ON public.module_grades FOR SELECT TO authenticated
     USING (
         (student_id = auth.uid() AND is_locked = true)
@@ -244,9 +288,11 @@ CREATE POLICY "module_grades_student_select" ON public.module_grades FOR SELECT 
         OR public.auth_user_has_role('admin')
     );
 
+DROP POLICY IF EXISTS "module_grades_teacher_admin_update" ON public.module_grades;
 CREATE POLICY "module_grades_teacher_admin_update" ON public.module_grades FOR ALL TO authenticated
     USING (public.auth_user_has_role('teacher') OR public.auth_user_has_role('admin'));
 
+DROP POLICY IF EXISTS "semester_results_select" ON public.semester_results;
 CREATE POLICY "semester_results_select" ON public.semester_results FOR SELECT TO authenticated
     USING (
         student_id = auth.uid()
@@ -254,12 +300,15 @@ CREATE POLICY "semester_results_select" ON public.semester_results FOR SELECT TO
         OR public.auth_user_has_role('teacher')
     );
 
+DROP POLICY IF EXISTS "semester_results_admin_manage" ON public.semester_results;
 CREATE POLICY "semester_results_admin_manage" ON public.semester_results FOR ALL TO authenticated
     USING (public.auth_user_has_role('admin'));
 
+DROP POLICY IF EXISTS "certificates_student_select" ON public.certificates;
 CREATE POLICY "certificates_student_select" ON public.certificates FOR SELECT TO authenticated
     USING (student_id = auth.uid() OR public.auth_user_has_role('admin'));
 
+DROP POLICY IF EXISTS "certificates_admin_manage" ON public.certificates;
 CREATE POLICY "certificates_admin_manage" ON public.certificates FOR ALL TO authenticated
     USING (public.auth_user_has_role('admin'));
 
@@ -268,15 +317,21 @@ CREATE POLICY "certificates_admin_manage" ON public.certificates FOR ALL TO auth
 -- ==============================================================================
 
 -- Access codes are strictly manageable by Administrators
+DROP POLICY IF EXISTS "access_codes_admin_only" ON public.access_codes;
 CREATE POLICY "access_codes_admin_only" ON public.access_codes FOR ALL TO authenticated
     USING (public.auth_user_has_role('admin'));
 
+DROP POLICY IF EXISTS "audit_logs_admin_read" ON public.audit_logs;
 CREATE POLICY "audit_logs_admin_read" ON public.audit_logs FOR SELECT TO authenticated
     USING (public.auth_user_has_role('admin'));
 
+DROP POLICY IF EXISTS "notifications_own" ON public.notifications;
 CREATE POLICY "notifications_own" ON public.notifications FOR ALL TO authenticated
     USING (user_id = auth.uid()) WITH CHECK (user_id = auth.uid());
 
+DROP POLICY IF EXISTS "announcements_read" ON public.announcements;
 CREATE POLICY "announcements_read" ON public.announcements FOR SELECT TO authenticated USING (true);
+DROP POLICY IF EXISTS "announcements_manage" ON public.announcements;
 CREATE POLICY "announcements_manage" ON public.announcements FOR ALL TO authenticated
     USING (public.auth_user_has_role('teacher') OR public.auth_user_has_role('admin'));
+

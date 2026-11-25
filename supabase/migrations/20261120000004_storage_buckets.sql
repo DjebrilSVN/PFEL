@@ -20,40 +20,49 @@ ON CONFLICT (id) DO UPDATE SET
 -- 2. Storage Objects RLS Policies
 
 -- Avatars: Public read, user upload own
+DROP POLICY IF EXISTS "avatars_public_select" ON storage.objects;
 CREATE POLICY "avatars_public_select" ON storage.objects
     FOR SELECT USING (bucket_id = 'avatars');
 
+DROP POLICY IF EXISTS "avatars_user_upload" ON storage.objects;
 CREATE POLICY "avatars_user_upload" ON storage.objects
     FOR INSERT TO authenticated
     WITH CHECK (bucket_id = 'avatars' AND auth.uid()::text = (storage.foldername(name))[1]);
 
 -- Course Thumbnails: Public read, teacher/admin upload
+DROP POLICY IF EXISTS "thumbnails_public_select" ON storage.objects;
 CREATE POLICY "thumbnails_public_select" ON storage.objects
     FOR SELECT USING (bucket_id = 'course-thumbnails');
 
+DROP POLICY IF EXISTS "thumbnails_teacher_upload" ON storage.objects;
 CREATE POLICY "thumbnails_teacher_upload" ON storage.objects
     FOR ALL TO authenticated
     USING (bucket_id = 'course-thumbnails' AND (public.auth_user_has_role('teacher') OR public.auth_user_has_role('admin')));
 
 -- Lesson Documents: Private read for authenticated, teacher/admin upload
+DROP POLICY IF EXISTS "documents_authenticated_read" ON storage.objects;
 CREATE POLICY "documents_authenticated_read" ON storage.objects
     FOR SELECT TO authenticated
     USING (bucket_id = 'lesson-documents');
 
+DROP POLICY IF EXISTS "documents_teacher_upload" ON storage.objects;
 CREATE POLICY "documents_teacher_upload" ON storage.objects
     FOR ALL TO authenticated
     USING (bucket_id = 'lesson-documents' AND (public.auth_user_has_role('teacher') OR public.auth_user_has_role('admin')));
 
 -- Lesson Videos: Private read for authenticated, teacher/admin upload
+DROP POLICY IF EXISTS "videos_authenticated_read" ON storage.objects;
 CREATE POLICY "videos_authenticated_read" ON storage.objects
     FOR SELECT TO authenticated
     USING (bucket_id = 'lesson-videos');
 
+DROP POLICY IF EXISTS "videos_teacher_upload" ON storage.objects;
 CREATE POLICY "videos_teacher_upload" ON storage.objects
     FOR ALL TO authenticated
     USING (bucket_id = 'lesson-videos' AND (public.auth_user_has_role('teacher') OR public.auth_user_has_role('admin')));
 
 -- Student Submissions: Student upload to own folder, teacher/admin read all
+DROP POLICY IF EXISTS "submissions_student_upload" ON storage.objects;
 CREATE POLICY "submissions_student_upload" ON storage.objects
     FOR INSERT TO authenticated
     WITH CHECK (
@@ -61,6 +70,7 @@ CREATE POLICY "submissions_student_upload" ON storage.objects
         AND auth.uid()::text = (storage.foldername(name))[2]
     );
 
+DROP POLICY IF EXISTS "submissions_access" ON storage.objects;
 CREATE POLICY "submissions_access" ON storage.objects
     FOR SELECT TO authenticated
     USING (
@@ -73,6 +83,7 @@ CREATE POLICY "submissions_access" ON storage.objects
     );
 
 -- Official Certificates: Only admin/service_role upload, student read own
+DROP POLICY IF EXISTS "certificates_student_read" ON storage.objects;
 CREATE POLICY "certificates_student_read" ON storage.objects
     FOR SELECT TO authenticated
     USING (
@@ -82,3 +93,4 @@ CREATE POLICY "certificates_student_read" ON storage.objects
             OR public.auth_user_has_role('admin')
         )
     );
+

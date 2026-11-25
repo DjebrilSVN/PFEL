@@ -3,8 +3,10 @@ import { Award, Download, ShieldCheck, QrCode } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { useAuth } from '@/context/AuthContext';
 
 export const StudentCertificates: React.FC = () => {
+  const { profile } = useAuth();
   return (
     <div className="space-y-6 max-w-4xl">
       <div className="border-b pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -45,14 +47,14 @@ export const StudentCertificates: React.FC = () => {
         <CardContent className="p-6 pt-2 space-y-6">
           <div className="rounded-lg border bg-slate-50 dark:bg-slate-900/50 p-4 space-y-2 text-xs text-slate-700 dark:text-slate-300">
             <p>
-              This certifies that <strong className="text-slate-900 dark:text-white">Alex Morgan</strong> has successfully completed the curriculum and rigorous assessments for:
+              This certifies that <strong className="text-slate-900 dark:text-white">{profile.fullName}</strong> (Matriculation ID: <span className="font-mono font-semibold">{profile.studentIdNumber || 'MUT-2026-CS-84920'}</span>) has successfully completed the curriculum and rigorous assessments for:
             </p>
             <p className="font-semibold text-sm text-blue-600 dark:text-blue-400">
               Advanced Database Systems & Distributed Architectures
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-3 text-[11px] font-mono text-slate-500 border-t">
               <div>
-                <span>Grade:</span> <strong className="text-slate-900 dark:text-white">A (92%)</strong>
+                <span>Grade:</span> <strong className="text-emerald-600 font-bold">18.40 / 20.00</strong>
               </div>
               <div>
                 <span>Issued:</span> <strong className="text-slate-900 dark:text-white">Nov 2026</strong>

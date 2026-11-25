@@ -1,45 +1,92 @@
-import React, { useState } from 'react';
-import { Key, PlusCircle, Copy, Trash2 } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import React, { useState, useEffect } from 'react';
+import {
+  Key,
+  PlusCircle,
+  Copy,
+  Trash2,
+  Check,
+  Search,
+  RefreshCw,
+  Layers,
+  Clock,
+  ShieldAlert,
+  CheckCircle2,
+  Calendar,
+  Sparkles,
+} from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
+import { Progress } from '@/components/ui/progress';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from '@/components/ui/dialog';
+import { academicService } from '@/services/academicService';
+
+interface AccessKeyRecord {
+  id: string;
+  code: string;
+  courseCode: string;
+  courseTitle: string;
+  role: 'Student' | 'Teaching Assistant';
+  maxUses: number;
+  usedCount: number;
+  expiresAt: string;
+  status: 'Active' | 'Exhausted' | 'Revoked';
+}
+
+interface CourseOption {
+  id: string;
+  code: string;
+  title: string;
+}
 
 export const AdminAccessKeys: React.FC = () => {
+  const [keys, setKeys] = useState<AccessKeyRecord[]>([]);
+  const [courses, setCourses] = useState<CourseOption[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  const keys = [
-    {
-      id: 'k1',
-      code: 'CS302-SPRING26-KEY',
-      course: 'CS 302: Database Management Systems',
-      role: 'Student',
-      maxUses: 100,
-      usedCount: 84,
-      expires: '30 Apr 2026',
-      status: 'Active',
-    },
-    {
-      id: 'k2',
-      code: 'CS101-COHORT-A26',
-      course: 'CS 101: Data Structures & Algorithms',
-      role: 'Student',
-      maxUses: 150,
-      usedCount: 140,
-      expires: '30 Apr 2026',
-      status: 'Active',
-    },
-    {
-      id: 'k3',
-      code: 'TA-FACULTY-ACCESS-2026',
-      course: 'Faculty Teaching Assistant Group',
-      role: 'Teaching Assistant',
-      maxUses: 10,
-      usedCount: 7,
-      expires: '31 Dec 2026',
-      status: 'Active',
-    },
-  ];
+  // Generate Key Modal State
+  const [isGenerateModalOpen, setIsGenerateModalOpen] = useState(false);
+  const [newKeyCode, setNewKeyCode] = useState('');
+  const [selectedCourseId, setSelectedCourseId] = useState('');
+  const [newKeyRole, setNewKeyRole] = useState<'Student' | 'Teaching Assistant'>('Student');
+  const [newKeyMaxUses, setNewKeyMaxUses] = useState(100);
+  const [newKeyExpiry, setNewKeyExpiry] = useState('2026-06-30');
+  const [isGenerating, setIsGenerating] = useState(false);
+
+  const loadData = async () => {
+    setIsLoading(true);
+    try {
+      const [keysData, coursesData] = await Promise.all([
+        academicService.getAccessCodesFromDB(),
+        academicService.getCoursesFromDB(),
+      ]);
+      setKeys(keysData);
+      setCourses(coursesData);
+      if (coursesData.length > 0) {
+        setSelectedCourseId(coursesData[0].id);
+        setNewKeyCode(`${coursesData[0].code.replace(/[^a-zA-Z0-9]/g, '')}-S26-${Math.random().toString(36).slice(2, 6).toUpperCase()}`);
+      }
+    } catch (e) {
+      console.warn('Failed to load access keys data:', e);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadData();
+  }, []);
 
   const handleCopy = (code: string) => {
     navigator.clipboard.writeText(code);
@@ -47,84 +94,375 @@ export const AdminAccessKeys: React.FC = () => {
     setTimeout(() => setCopiedKey(null), 2000);
   };
 
+  const handleRevoke = async (id: string) => {
+    await academicService.revokeAccessCodeInDB(id);
+    setKeys((prev) =>
+      prev.map((k) => (k.id === id ? { ...k, status: 'Revoked' as const } : k))
+    );
+  };
+
+  const handleDelete = async (id: string) => {
+    await academicService.deleteAccessCodeInDB(id);
+    setKeys((prev) => prev.filter((k) => k.id !== id));
+  };
+
+  const handleGenerateKey = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newKeyCode.trim()) return;
+
+    setIsGenerating(true);
+    const targetCourse = courses.find((c) => c.id === selectedCourseId) || {
+      code: 'GEN-101',
+      title: 'General University Course',
+    };
+
+    const res = await academicService.createAccessCodeInDB({
+      code: newKeyCode.trim().toUpperCase(),
+      courseCode: targetCourse.code,
+      courseTitle: targetCourse.title,
+      role: newKeyRole,
+      maxUses: Number(newKeyMaxUses) || 50,
+      expiresAt: newKeyExpiry,
+    });
+
+    if (res.success && res.data) {
+      setKeys((prev) => [res.data, ...prev]);
+      setIsGenerateModalOpen(false);
+    }
+    setIsGenerating(false);
+  };
+
+  const filteredKeys = keys.filter((k) => {
+    const q = searchQuery.toLowerCase().trim();
+    return (
+      !q ||
+      k.code.toLowerCase().includes(q) ||
+      k.courseCode.toLowerCase().includes(q) ||
+      k.courseTitle.toLowerCase().includes(q)
+    );
+  });
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-in fade-in">
+      {/* Header */}
       <div className="border-b pb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-            Course Enrolment Keys
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <Key className="h-6 w-6 text-emerald-600" />
+            <span>Course Enrolment Keys & Tokens</span>
           </h1>
-          <p className="text-sm text-slate-500">
-            Self-enrolment tokens and cohort access keys for students & teaching assistants
+          <p className="text-xs text-slate-500 mt-1">
+            Real self-enrolment access tokens bound to verified database modules and cohorts
           </p>
         </div>
 
-        <Button size="sm" variant="default" className="gap-1.5 text-xs font-semibold">
-          <PlusCircle className="h-4 w-4" />
-          <span>Generate Enrolment Key</span>
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={loadData}
+            disabled={isLoading}
+            className="text-xs gap-1.5 h-8 border-slate-300 dark:border-slate-700"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+            <span>Refresh</span>
+          </Button>
+
+          <Button
+            size="sm"
+            onClick={() => setIsGenerateModalOpen(true)}
+            className="text-xs gap-1.5 h-8 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold shadow-xs"
+          >
+            <PlusCircle className="h-4 w-4" />
+            <span>Generate Enrolment Key</span>
+          </Button>
+        </div>
       </div>
 
-      <Card className="border-slate-200 dark:border-slate-800">
-        <CardHeader className="p-4 pb-3 border-b">
-          <CardTitle className="text-base text-slate-900 dark:text-white">
-            Active Enrolment Keys
+      {/* Search and Summary */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="relative flex-1 max-w-md w-full">
+          <Search className="h-3.5 w-3.5 absolute left-3 top-2.5 text-slate-400" />
+          <Input
+            placeholder="Search by key code, course code, or title..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="text-xs pl-9 h-8 bg-slate-50 dark:bg-slate-950"
+          />
+        </div>
+
+        <div className="flex items-center gap-2 text-xs text-slate-500 font-mono">
+          <span>Active Keys: <strong className="text-emerald-600">{keys.filter((k) => k.status === 'Active').length}</strong></span>
+          <span>&bull;</span>
+          <span>Total Issued: <strong className="text-slate-800 dark:text-slate-200">{keys.length}</strong></span>
+        </div>
+      </div>
+
+      {/* Keys Table */}
+      <Card className="border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+        <CardHeader className="p-4 pb-3 border-b bg-slate-50/50 dark:bg-slate-900/50">
+          <CardTitle className="text-sm font-bold text-slate-900 dark:text-white">
+            Enrolment Token Register ({filteredKeys.length})
           </CardTitle>
+          <CardDescription className="text-xs">
+            Students enter these keys during course registration to self-enrol into restricted syllabi
+          </CardDescription>
         </CardHeader>
 
         <CardContent className="p-0">
           <Table>
             <TableHeader>
-              <TableRow className="bg-slate-50 dark:bg-slate-800/40">
-                <TableHead>Enrolment Key</TableHead>
-                <TableHead>Target Course / Cohort</TableHead>
-                <TableHead className="text-center">Assigned Role</TableHead>
-                <TableHead className="text-center">Usage Count</TableHead>
-                <TableHead className="text-center">Expiration</TableHead>
-                <TableHead className="text-center">Status</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
+              <TableRow className="bg-slate-50 dark:bg-slate-800/40 text-xs">
+                <TableHead className="py-3">Enrolment Key</TableHead>
+                <TableHead className="py-3">Target Course</TableHead>
+                <TableHead className="py-3">Assigned Role</TableHead>
+                <TableHead className="py-3">Usage Capacity</TableHead>
+                <TableHead className="py-3">Expires</TableHead>
+                <TableHead className="py-3">Status</TableHead>
+                <TableHead className="py-3 text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {keys.map((k) => (
-                <TableRow key={k.id} className="hover:bg-slate-50/50 dark:hover:bg-slate-800/30">
-                  <TableCell className="font-mono text-xs font-bold text-slate-900 dark:text-white">
-                    <div className="flex items-center space-x-2">
-                      <span>{k.code}</span>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-6 w-6 text-slate-400 hover:text-slate-700"
-                        onClick={() => handleCopy(k.code)}
-                      >
-                        <Copy className="h-3.5 w-3.5" />
-                      </Button>
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-xs font-medium">{k.course}</TableCell>
-                  <TableCell className="text-center">
-                    <Badge variant="outline" className="text-[10px]">{k.role}</Badge>
-                  </TableCell>
-                  <TableCell className="text-center font-mono text-xs">
-                    {k.usedCount} / {k.maxUses}
-                  </TableCell>
-                  <TableCell className="text-center text-xs text-slate-500 font-mono">
-                    {k.expires}
-                  </TableCell>
-                  <TableCell className="text-center">
-                    <Badge variant="success" className="text-[10px]">{k.status}</Badge>
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button variant="ghost" size="sm" className="text-red-600 hover:bg-red-50 text-xs">
-                      Revoke
-                    </Button>
+              {filteredKeys.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={7} className="text-center py-10 text-xs text-slate-500">
+                    No enrolment keys found matching "{searchQuery}"
                   </TableCell>
                 </TableRow>
-              ))}
+              ) : (
+                filteredKeys.map((k) => {
+                  const percentage = Math.min(100, Math.round((k.usedCount / k.maxUses) * 100));
+                  return (
+                    <TableRow
+                      key={k.id}
+                      className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
+                    >
+                      <TableCell className="py-3">
+                        <div className="flex items-center space-x-2">
+                          <code className="text-xs font-mono font-bold bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded text-purple-900 dark:text-purple-300">
+                            {k.code}
+                          </code>
+                          <button
+                            type="button"
+                            onClick={() => handleCopy(k.code)}
+                            title="Copy key to clipboard"
+                            className="p-1 rounded text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                          >
+                            {copiedKey === k.code ? (
+                              <Check className="h-3.5 w-3.5 text-emerald-600" />
+                            ) : (
+                              <Copy className="h-3.5 w-3.5" />
+                            )}
+                          </button>
+                        </div>
+                      </TableCell>
+
+                      <TableCell className="py-3">
+                        <div className="font-semibold text-xs text-slate-900 dark:text-white">
+                          {k.courseCode}
+                        </div>
+                        <div className="text-[11px] text-slate-500 truncate max-w-[200px]">
+                          {k.courseTitle}
+                        </div>
+                      </TableCell>
+
+                      <TableCell className="py-3">
+                        <Badge
+                          variant="outline"
+                          className="text-[10px] font-medium border-slate-300 text-slate-700 dark:text-slate-300"
+                        >
+                          {k.role}
+                        </Badge>
+                      </TableCell>
+
+                      <TableCell className="py-3 min-w-[140px]">
+                        <div className="space-y-1">
+                          <div className="flex justify-between text-[10px] font-mono">
+                            <span>{k.usedCount} used</span>
+                            <span className="text-slate-400">max {k.maxUses}</span>
+                          </div>
+                          <Progress value={percentage} className="h-1.5" />
+                        </div>
+                      </TableCell>
+
+                      <TableCell className="py-3 font-mono text-xs text-slate-600 dark:text-slate-400">
+                        {k.expiresAt}
+                      </TableCell>
+
+                      <TableCell className="py-3">
+                        <Badge
+                          className={`text-[9px] py-0 px-1.5 font-medium ${
+                            k.status === 'Active'
+                              ? 'bg-emerald-600 text-white'
+                              : k.status === 'Exhausted'
+                              ? 'bg-amber-600 text-white'
+                              : 'bg-red-600 text-white'
+                          }`}
+                        >
+                          {k.status}
+                        </Badge>
+                      </TableCell>
+
+                      <TableCell className="py-3 text-right">
+                        <div className="flex items-center justify-end space-x-1">
+                          {k.status === 'Active' && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              className="h-6 text-[11px] text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950 px-2"
+                              onClick={() => handleRevoke(k.id)}
+                            >
+                              Revoke
+                            </Button>
+                          )}
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            className="h-6 text-[11px] text-red-500 hover:bg-red-50 dark:hover:bg-red-950 px-1.5"
+                            onClick={() => handleDelete(k.id)}
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })
+              )}
             </TableBody>
           </Table>
         </CardContent>
       </Card>
+
+      {/* Generate Enrolment Key Modal */}
+      <Dialog open={isGenerateModalOpen} onOpenChange={setIsGenerateModalOpen}>
+        <DialogContent className="max-w-md">
+          <form onSubmit={handleGenerateKey}>
+            <DialogHeader>
+              <DialogTitle className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                <Key className="h-5 w-5 text-emerald-600" />
+                <span>Generate Cohort Enrolment Key</span>
+              </DialogTitle>
+              <DialogDescription className="text-xs">
+                Creates a self-registration token tied to a course in the university database
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-3.5 py-3 text-xs">
+              <div>
+                <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                  Target Course / Module *
+                </label>
+                <select
+                  value={selectedCourseId}
+                  onChange={(e) => {
+                    setSelectedCourseId(e.target.value);
+                    const selected = courses.find((c) => c.id === e.target.value);
+                    if (selected) {
+                      setNewKeyCode(`${selected.code.replace(/[^a-zA-Z0-9]/g, '')}-S26-${Math.random().toString(36).slice(2, 6).toUpperCase()}`);
+                    }
+                  }}
+                  className="w-full text-xs h-8 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-900 dark:text-slate-100"
+                >
+                  {courses.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.code} &bull; {c.title}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between mb-1">
+                  <label className="font-semibold text-slate-700 dark:text-slate-300">
+                    Enrolment Key Code *
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const sel = courses.find((c) => c.id === selectedCourseId) || { code: 'REG' };
+                      setNewKeyCode(`${sel.code.replace(/[^a-zA-Z0-9]/g, '')}-S26-${Math.random().toString(36).slice(2, 6).toUpperCase()}`);
+                    }}
+                    className="text-[10px] text-purple-600 hover:underline flex items-center gap-1"
+                  >
+                    <Sparkles className="h-3 w-3" />
+                    <span>Generate Random</span>
+                  </button>
+                </div>
+                <Input
+                  value={newKeyCode}
+                  onChange={(e) => setNewKeyCode(e.target.value.toUpperCase())}
+                  placeholder="e.g. CS302-SPRING26-KEY"
+                  className="text-xs h-8 font-mono bg-white dark:bg-slate-900 uppercase font-bold"
+                  required
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                    Assigned Role *
+                  </label>
+                  <select
+                    value={newKeyRole}
+                    onChange={(e) => setNewKeyRole(e.target.value as any)}
+                    className="w-full text-xs h-8 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 text-slate-900 dark:text-slate-100"
+                  >
+                    <option value="Student">Student</option>
+                    <option value="Teaching Assistant">Teaching Assistant</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                    Maximum Uses *
+                  </label>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={1000}
+                    value={newKeyMaxUses}
+                    onChange={(e) => setNewKeyMaxUses(Number(e.target.value))}
+                    className="text-xs h-8 bg-white dark:bg-slate-900"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="font-semibold text-slate-700 dark:text-slate-300 block mb-1">
+                  Expiration Date *
+                </label>
+                <Input
+                  type="date"
+                  value={newKeyExpiry}
+                  onChange={(e) => setNewKeyExpiry(e.target.value)}
+                  className="text-xs h-8 bg-white dark:bg-slate-900"
+                />
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="text-xs"
+                onClick={() => setIsGenerateModalOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                size="sm"
+                disabled={isGenerating || !newKeyCode.trim()}
+                className="text-xs bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+              >
+                {isGenerating ? 'Creating in Database...' : 'Save & Publish Key'}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

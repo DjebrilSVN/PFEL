@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   Users,
@@ -10,254 +10,331 @@ import {
   Layers,
   HelpCircle,
   GraduationCap,
+  Calendar,
+  Clock,
+  FileText,
+  Award,
+  Upload,
+  ChevronRight,
+  ShieldAlert,
+  FolderDown,
+  Building2,
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useTeacher, TeacherCourse } from '@/features/teacher/TeacherContext';
+import { useAuth } from '@/context/AuthContext';
+import { academicService } from '@/services/academicService';
 
 export const TeacherDashboard: React.FC = () => {
-  const { courses, activeCourseId, setActiveCourseId, totalStudents, totalPendingGrading } = useTeacher();
+  const { courses, activeCourseId, setActiveCourseId, totalStudents } = useTeacher();
+  const { profile } = useAuth();
   const navigate = useNavigate();
+
+  const [submissions, setSubmissions] = useState<any[]>([]);
+  const [assessments, setAssessments] = useState<any[]>([]);
+  const [isLoadingData, setIsLoadingData] = useState(true);
+
+  useEffect(() => {
+    let isMounted = true;
+    Promise.all([
+      academicService.getSubmissionsFromDB(),
+      academicService.getAssessmentsFromDB(),
+    ]).then(([subs, assts]) => {
+      if (isMounted) {
+        setSubmissions(subs || []);
+        setAssessments(assts || []);
+        setIsLoadingData(false);
+      }
+    });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const handleSelectCourse = (courseId: string, destination: string) => {
     setActiveCourseId(courseId);
     navigate(destination);
   };
 
-  const pendingGradingQueue = [
-    {
-      id: 'sub-1',
-      student: 'Alex Morgan',
-      assignment: 'Assignment 2: Schema Normalization & BCNF',
-      courseId: 'cs302',
-      courseCode: 'CS 302',
-      courseTitle: 'Database Management Systems',
-      submitted: 'Today at 14:20',
-      type: 'PDF & SQL Schema',
-    },
-    {
-      id: 'sub-2',
-      student: 'Elena Gomez',
-      assignment: 'Lab 4: Red-Black Tree Balancing & Deletion',
-      courseId: 'cs101',
-      courseCode: 'CS 101',
-      courseTitle: 'Data Structures & Algorithms',
-      submitted: 'Today at 11:45',
-      type: 'C++ Source Code',
-    },
-    {
-      id: 'sub-3',
-      student: 'Liam Davis',
-      assignment: 'Assignment 2: Schema Normalization & BCNF',
-      courseId: 'cs302',
-      courseCode: 'CS 302',
-      courseTitle: 'Database Management Systems',
-      submitted: 'Yesterday at 18:05',
-      type: 'Archive ZIP',
-    },
-    {
-      id: 'sub-4',
-      student: 'Marcus Vance Jr.',
-      assignment: 'Milestone 2: Raft Consensus Election Protocol',
-      courseId: 'cs405',
-      courseCode: 'CS 405',
-      courseTitle: 'Distributed Cloud Architectures',
-      submitted: 'Yesterday at 16:10',
-      type: 'GitHub Repository & Report',
-    },
-    {
-      id: 'sub-5',
-      student: 'Sofia Chen',
-      assignment: 'Problem Set 3: Dynamic Programming Algorithms',
-      courseId: 'cs101',
-      courseCode: 'CS 101',
-      courseTitle: 'Data Structures & Algorithms',
-      submitted: 'Nov 18, 09:20',
-      type: 'PDF Solution',
-    },
-  ];
+  const teacherName = profile.fullName || 'Faculty Member';
+  const teacherDept = profile.department || 'Department of Computer Science';
+  const staffId = profile.studentIdNumber || 'FAC-ENG-CS-104';
+
+  const ownedCourseIds = new Set(courses.map((c) => c.id.toLowerCase().replace(/[^a-z0-9]/g, '')));
+  const ownedSubmissions = submissions.filter((s) =>
+    ownedCourseIds.has((s.courseId || '').toLowerCase().replace(/[^a-z0-9]/g, ''))
+  );
+  const ownedAssessments = assessments.filter((a) =>
+    ownedCourseIds.has((a.courseId || '').toLowerCase().replace(/[^a-z0-9]/g, ''))
+  );
+
+  const pendingSubmissions = ownedSubmissions.filter((s) => s.status === 'Needs Grading');
+  const gradedSubmissions = ownedSubmissions.filter((s) => s.status === 'Graded');
+
+  const classStandingAvg =
+    gradedSubmissions.length > 0
+      ? (
+          gradedSubmissions.reduce((acc, s) => acc + (parseFloat(s.currentGrade) || 0), 0) /
+          gradedSubmissions.length
+        ).toFixed(1)
+      : null;
+
+  // Upcoming assessment deadlines from DB
+  const upcomingDeadlines = ownedAssessments.filter((a) => a.dueDate || a.due_date);
 
   return (
     <div className="space-y-6">
-      {/* Instructor Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b pb-4">
-        <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-white">
-            Instructor Overview
-          </h1>
-          <p className="text-sm text-slate-500">
-            Welcome, Dr. Robert Vance &bull; Department of Computer Science &bull; Spring Term 2026
-          </p>
-        </div>
+      {/* Instructor Faculty Command Header */}
+      <div className="rounded-3xl p-6 sm:p-8 bg-gradient-to-r from-amber-600 via-amber-700 to-orange-700 text-white shadow-xl relative overflow-hidden">
+        <div className="absolute right-0 top-0 bottom-0 w-1/3 bg-[radial-gradient(#ffffff22_1px,transparent_1px)] [background-size:16px_16px] pointer-events-none opacity-40" />
+        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm border border-white/20 text-white text-xs font-semibold uppercase tracking-wider">
+              <Sparkles className="h-3.5 w-3.5 text-amber-200" />
+              <span>Faculty Pedagogical Studio &bull; Spring Term 2026</span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+              Welcome back, {teacherName}
+            </h1>
+            <p className="text-xs sm:text-sm text-amber-100 max-w-xl">
+              {teacherDept} &bull; Academic Staff ID: <span className="font-mono font-bold text-white">{staffId}</span>
+            </p>
+          </div>
 
-        <div className="flex items-center gap-2">
-          <Button
-            size="sm"
-            variant="default"
-            className="text-xs gap-1.5 bg-amber-600 hover:bg-amber-700 text-white"
-            onClick={() => handleSelectCourse(activeCourseId, '/teacher/courses')}
-          >
-            <PlusCircle className="h-4 w-4" />
-            <span>Manage Curriculum</span>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Button
+              size="sm"
+              className="bg-white text-amber-900 hover:bg-amber-50 font-bold text-xs gap-1.5 shadow-md h-9"
+              onClick={() => navigate('/teacher/courses')}
+            >
+              <PlusCircle className="h-4 w-4 text-amber-600" />
+              <span>New Curricular Module</span>
+            </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              className="border-white/30 text-white bg-black/20 hover:bg-black/30 font-medium text-xs gap-1.5 h-9"
+              onClick={() => navigate('/teacher/grading')}
+            >
+              <CheckSquare className="h-4 w-4 text-amber-300" />
+              <span>Grading Studio</span>
+            </Button>
+          </div>
         </div>
       </div>
 
       {/* Aggregate KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card className="border-slate-200 dark:border-slate-800">
-          <CardContent className="p-4 flex items-center justify-between">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card className="border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+          <CardContent className="p-4 sm:p-5 flex items-center justify-between">
             <div>
-              <p className="text-xs font-medium text-slate-500">Total Enrolled Students</p>
-              <p className="text-2xl font-bold text-slate-900 dark:text-white mt-1">{totalStudents}</p>
-              <p className="text-[11px] text-slate-400 mt-0.5">Across {courses.length} assigned courses</p>
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Assigned Modules</p>
+              <p className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white mt-1">{courses.length}</p>
+              <p className="text-[11px] text-slate-400 mt-0.5">Accredited Curricula</p>
             </div>
-            <div className="h-10 w-10 rounded-lg bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-400 flex items-center justify-center shrink-0">
-              <Users className="h-5 w-5" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border-slate-200 dark:border-slate-800">
-          <CardContent className="p-4 flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-slate-500">Pending Submissions</p>
-              <p className="text-2xl font-bold text-amber-600 mt-1">{totalPendingGrading}</p>
-              <p className="text-[11px] text-amber-500 mt-0.5 font-medium">Requires instructor review</p>
-            </div>
-            <div className="h-10 w-10 rounded-lg bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-400 flex items-center justify-center shrink-0">
-              <CheckSquare className="h-5 w-5" />
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="border-slate-200 dark:border-slate-800">
-          <CardContent className="p-4 flex items-center justify-between">
-            <div>
-              <p className="text-xs font-medium text-slate-500">Assigned Courses</p>
-              <p className="text-2xl font-bold text-slate-900 dark:text-white mt-1">{courses.length}</p>
-              <p className="text-[11px] text-slate-400 mt-0.5">Undergraduate & Graduate</p>
-            </div>
-            <div className="h-10 w-10 rounded-lg bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 flex items-center justify-center shrink-0">
+            <div className="h-11 w-11 rounded-2xl bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400 border border-amber-200 dark:border-amber-800 flex items-center justify-center shrink-0 shadow-sm">
               <BookOpen className="h-5 w-5" />
             </div>
           </CardContent>
         </Card>
 
-        <Card className="border-slate-200 dark:border-slate-800">
-          <CardContent className="p-4 flex items-center justify-between">
+        <Card className="border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+          <CardContent className="p-4 sm:p-5 flex items-center justify-between">
             <div>
-              <p className="text-xs font-medium text-slate-500">Overall Class Avg</p>
-              <p className="text-2xl font-bold text-emerald-600 mt-1">15.4 <span className="text-xs text-slate-400">/ 20</span></p>
-              <p className="text-[11px] text-emerald-600 mt-0.5 font-medium">Good academic standing</p>
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Enrolled Students</p>
+              <p className="text-2xl sm:text-3xl font-extrabold text-blue-600 dark:text-blue-400 mt-1">{totalStudents}</p>
+              <p className="text-[11px] text-slate-400 mt-0.5">Active Class Rosters</p>
             </div>
-            <div className="h-10 w-10 rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-400 flex items-center justify-center shrink-0">
+            <div className="h-11 w-11 rounded-2xl bg-blue-50 text-blue-700 dark:bg-blue-950/60 dark:text-blue-400 border border-blue-200 dark:border-blue-800 flex items-center justify-center shrink-0 shadow-sm">
+              <Users className="h-5 w-5" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+          <CardContent className="p-4 sm:p-5 flex items-center justify-between">
+            <div>
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Awaiting Grading</p>
+              <p className="text-2xl sm:text-3xl font-extrabold text-amber-600 mt-1">{pendingSubmissions.length}</p>
+              <p className="text-[11px] text-amber-600 mt-0.5 font-medium">Pending Submission Review</p>
+            </div>
+            <div className="h-11 w-11 rounded-2xl bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400 border border-amber-200 dark:border-amber-800 flex items-center justify-center shrink-0 shadow-sm">
+              <CheckSquare className="h-5 w-5" />
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card className="border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+          <CardContent className="p-4 sm:p-5 flex items-center justify-between">
+            <div>
+              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Class Standing</p>
+              {classStandingAvg !== null ? (
+                <>
+                  <p className="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1">
+                    {classStandingAvg} <span className="text-xs text-slate-400 font-normal">/ 20</span>
+                  </p>
+                  <p className="text-[11px] text-emerald-600 mt-0.5 font-medium">Validated (&ge; 10.00)</p>
+                </>
+              ) : (
+                <>
+                  <p className="text-2xl sm:text-3xl font-extrabold text-slate-400 mt-1">
+                    &mdash; <span className="text-xs text-slate-400 font-normal">/ 20</span>
+                  </p>
+                  <p className="text-[11px] text-slate-400 mt-0.5 font-medium">No graded assessments</p>
+                </>
+              )}
+            </div>
+            <div className="h-11 w-11 rounded-2xl bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800 flex items-center justify-center shrink-0 shadow-sm">
               <GraduationCap className="h-5 w-5" />
             </div>
           </CardContent>
         </Card>
       </div>
 
-      {/* Multi-Course Management Grid */}
-      <div className="space-y-3">
+      {/* Quick Instructional Actions Hub */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <button
+          onClick={() => navigate('/teacher/courses')}
+          className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-amber-400 dark:hover:border-amber-600 hover:shadow-md transition-all text-left group"
+        >
+          <div className="h-8 w-8 rounded-xl bg-amber-50 dark:bg-amber-950/60 text-amber-600 flex items-center justify-center mb-2 group-hover:bg-amber-600 group-hover:text-white transition-colors">
+            <BookOpen className="h-4 w-4" />
+          </div>
+          <p className="font-bold text-xs text-slate-900 dark:text-white">Curriculum & Syllabus</p>
+          <p className="text-[11px] text-slate-500 mt-0.5">Edit lessons & upload documents</p>
+        </button>
+
+        <button
+          onClick={() => navigate('/teacher/questions')}
+          className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-blue-400 dark:hover:border-blue-600 hover:shadow-md transition-all text-left group"
+        >
+          <div className="h-8 w-8 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 flex items-center justify-center mb-2 group-hover:bg-blue-600 group-hover:text-white transition-colors">
+            <HelpCircle className="h-4 w-4" />
+          </div>
+          <p className="font-bold text-xs text-slate-900 dark:text-white">Question Bank & Exams</p>
+          <p className="text-[11px] text-slate-500 mt-0.5">Timed quizzes & assignments</p>
+        </button>
+
+        <button
+          onClick={() => navigate('/teacher/grading')}
+          className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-emerald-400 dark:hover:border-emerald-600 hover:shadow-md transition-all text-left group"
+        >
+          <div className="h-8 w-8 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 flex items-center justify-center mb-2 group-hover:bg-emerald-600 group-hover:text-white transition-colors">
+            <CheckSquare className="h-4 w-4" />
+          </div>
+          <p className="font-bold text-xs text-slate-900 dark:text-white">Grading Studio</p>
+          <p className="text-[11px] text-slate-500 mt-0.5">20-point LMD continuous marks</p>
+        </button>
+
+        <button
+          onClick={() => navigate('/teacher/profile')}
+          className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:border-purple-400 dark:hover:border-purple-600 hover:shadow-md transition-all text-left group"
+        >
+          <div className="h-8 w-8 rounded-xl bg-purple-50 dark:bg-purple-950/60 text-purple-600 flex items-center justify-center mb-2 group-hover:bg-purple-600 group-hover:text-white transition-colors">
+            <Award className="h-4 w-4" />
+          </div>
+          <p className="font-bold text-xs text-slate-900 dark:text-white">Faculty Credentials</p>
+          <p className="text-[11px] text-slate-500 mt-0.5">Profile, bio & academic titles</p>
+        </button>
+      </div>
+
+      {/* Teaching Assignments Grid */}
+      <div className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <Layers className="h-4 w-4 text-amber-600" />
-              My Teaching Assignments ({courses.length} Courses)
+              <span>Assigned Teaching Modules ({courses.length})</span>
             </h2>
             <p className="text-xs text-slate-500">
-              Select any course to manage its curriculum, question bank, or grade student submissions.
+              Manage syllabus chapters, upload instructional resources, and monitor student marks.
             </p>
           </div>
+
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => navigate('/teacher/courses')}
+            className="text-xs gap-1.5 h-8 border-slate-300 dark:border-slate-700"
+          >
+            <PlusCircle className="h-3.5 w-3.5 text-amber-600" />
+            <span>Create Module</span>
+          </Button>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {courses.map((course) => {
             const isCurrentlyActive = course.id === activeCourseId;
             return (
               <Card
                 key={course.id}
-                className={`transition-all border ${
+                className={`transition-all bg-white dark:bg-slate-900 border overflow-hidden flex flex-col justify-between ${
                   isCurrentlyActive
-                    ? 'border-amber-500 ring-2 ring-amber-500/20 shadow-sm'
+                    ? 'border-amber-500 ring-2 ring-amber-500/20 shadow-md'
                     : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700'
                 }`}
               >
-                <div className={`h-3 bg-gradient-to-r ${course.color} rounded-t-lg`} />
-                <CardHeader className="p-4 pb-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1.5">
-                      <span className="font-mono font-bold text-xs bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded text-slate-900 dark:text-white">
-                        {course.code}
-                      </span>
-                      <span className="font-mono text-[10px] font-semibold bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-300 px-1.5 py-0.5 rounded">
-                        {course.year} &bull; {course.semester}
-                      </span>
+                <div>
+                  <div className={`h-2.5 bg-gradient-to-r ${course.color}`} />
+                  <CardHeader className="p-4 pb-2">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1.5">
+                        <span className="font-mono font-bold text-xs bg-slate-100 dark:bg-slate-800 px-2 py-0.5 rounded text-slate-900 dark:text-white">
+                          {course.code}
+                        </span>
+                        <span className="font-mono text-[10px] font-semibold bg-amber-50 text-amber-800 dark:bg-amber-950 dark:text-amber-300 px-1.5 py-0.5 rounded">
+                          {course.year} &bull; {course.semester}
+                        </span>
+                      </div>
+                      {isCurrentlyActive ? (
+                        <Badge className="bg-amber-600 text-white text-[9px] py-0 px-1.5">
+                          Active Studio
+                        </Badge>
+                      ) : (
+                        <span className="text-[11px] text-slate-400 font-mono">4.0 ECTS</span>
+                      )}
                     </div>
-                    {isCurrentlyActive ? (
-                      <Badge variant="default" className="bg-amber-600 hover:bg-amber-700 text-[10px]">
-                        Currently Managing
-                      </Badge>
-                    ) : (
-                      <span className="text-[11px] text-slate-400">{course.term}</span>
-                    )}
-                  </div>
-                  <CardTitle className="text-base font-bold text-slate-900 dark:text-white pt-1 line-clamp-1">
-                    {course.title}
-                  </CardTitle>
-                  <CardDescription className="text-xs text-slate-500">
-                    {course.department}
-                  </CardDescription>
-                </CardHeader>
+                    <CardTitle className="text-sm font-bold text-slate-900 dark:text-white pt-1 line-clamp-1">
+                      {course.title}
+                    </CardTitle>
+                    <CardDescription className="text-[11px] text-slate-500 truncate">
+                      {course.department}
+                    </CardDescription>
+                  </CardHeader>
 
-                <CardContent className="p-4 pt-1 space-y-2 text-xs">
-                  <div className="grid grid-cols-3 gap-2 py-2 border-y border-slate-100 dark:border-slate-800 text-center">
-                    <div>
-                      <p className="text-slate-400 text-[10px]">Enrolled</p>
-                      <p className="font-bold text-slate-900 dark:text-white text-sm">{course.enrolledStudents}</p>
+                  <CardContent className="p-4 pt-1 space-y-2 text-xs">
+                    <div className="grid grid-cols-3 gap-1 py-2 border-y border-slate-100 dark:border-slate-800 text-center">
+                      <div>
+                        <p className="text-slate-400 text-[10px]">Students</p>
+                        <p className="font-bold text-slate-900 dark:text-white text-xs">{course.enrolledStudents}</p>
+                      </div>
+                      <div>
+                        <p className="text-slate-400 text-[10px]">To Grade</p>
+                        <p className={`font-bold text-xs ${course.pendingGradingCount > 0 ? 'text-amber-600 font-extrabold' : 'text-slate-400'}`}>
+                          {course.pendingGradingCount}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-slate-400 text-[10px]">Class Avg</p>
+                        <p className="font-bold text-slate-700 dark:text-slate-300 text-xs">
+                          {course.classAverage > 0 ? `${course.classAverage.toFixed(1)}/20` : '—'}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-slate-400 text-[10px]">To Grade</p>
-                      <p className={`font-bold text-sm ${course.pendingGradingCount > 0 ? 'text-amber-600' : 'text-slate-400'}`}>
-                        {course.pendingGradingCount}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="text-slate-400 text-[10px]">Class Avg</p>
-                      <p className="font-bold text-emerald-600 text-sm">{course.classAverage}/20</p>
-                    </div>
-                  </div>
-                </CardContent>
+                  </CardContent>
+                </div>
 
                 <CardFooter className="p-4 pt-0 flex gap-2">
                   <Button
                     size="sm"
                     variant={isCurrentlyActive ? 'default' : 'outline'}
-                    className={`text-xs flex-1 ${isCurrentlyActive ? 'bg-amber-600 hover:bg-amber-700 text-white' : ''}`}
+                    className={`text-xs flex-1 h-8 ${isCurrentlyActive ? 'bg-amber-600 hover:bg-amber-700 text-white' : ''}`}
                     onClick={() => handleSelectCourse(course.id, '/teacher/courses')}
                   >
-                    <BookOpen className="h-3.5 w-3.5 mr-1.5" />
-                    Curriculum
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    className="text-xs"
-                    onClick={() => handleSelectCourse(course.id, '/teacher/grading')}
-                  >
-                    <CheckSquare className="h-3.5 w-3.5 mr-1 text-amber-600" />
-                    Grade ({course.pendingGradingCount})
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="text-xs px-2"
-                    title="Question Bank"
-                    onClick={() => handleSelectCourse(course.id, '/teacher/questions')}
-                  >
-                    <HelpCircle className="h-3.5 w-3.5" />
+                    <span>Manage Syllabus</span>
+                    <ArrowRight className="h-3 w-3 ml-1" />
                   </Button>
                 </CardFooter>
               </Card>
@@ -266,61 +343,104 @@ export const TeacherDashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* Cross-Course Pending Submissions Queue */}
-      <Card className="border-slate-200 dark:border-slate-800">
-        <CardHeader className="p-4 pb-3 border-b flex flex-row items-center justify-between">
-          <div>
-            <CardTitle className="text-base text-slate-900 dark:text-white flex items-center gap-2">
+      {/* Two-Column Bottom Section: Submissions Stream & Pedagogical Milestones */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Left 2 Cols: Priority Submissions Stream */}
+        <div className="lg:col-span-2 space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
               <CheckSquare className="h-4 w-4 text-amber-600" />
-              Submissions Requiring Grading Across All Courses
-            </CardTitle>
-            <CardDescription className="text-xs text-slate-500">
-              Student assignments awaiting evaluation, feedback, and grade recording.
-            </CardDescription>
+              <span>Submissions Requiring Faculty Evaluation</span>
+            </h2>
+            <Link to="/teacher/grading" className="text-xs text-amber-600 hover:underline flex items-center gap-1 font-semibold">
+              <span>View all ({pendingSubmissions.length})</span>
+              <ChevronRight className="h-3.5 w-3.5" />
+            </Link>
           </div>
-          <Badge variant="outline" className="text-xs">
-            {pendingGradingQueue.length} shown of {totalPendingGrading} total
-          </Badge>
-        </CardHeader>
 
-        <CardContent className="p-0">
-          <div className="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
-            {pendingGradingQueue.map((item) => (
-              <div
-                key={item.id}
-                className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
-              >
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="font-semibold text-slate-900 dark:text-white text-sm">
-                      {item.student}
-                    </span>
-                    <Badge variant="outline" className="text-[10px] font-mono">
-                      {item.courseCode}
-                    </Badge>
-                    <Badge variant="secondary" className="text-[10px]">
-                      {item.type}
-                    </Badge>
-                  </div>
-                  <p className="text-slate-600 dark:text-slate-400 font-medium">
-                    {item.assignment} &bull; <span className="text-slate-500">{item.courseTitle}</span>
-                  </p>
-                  <p className="text-[11px] text-slate-400">Submitted {item.submitted}</p>
-                </div>
-
-                <Button
-                  size="sm"
-                  variant="default"
-                  className="text-xs bg-amber-600 hover:bg-amber-700 text-white shrink-0"
-                  onClick={() => handleSelectCourse(item.courseId, '/teacher/grading')}
+          {pendingSubmissions.length === 0 ? (
+            <div className="p-8 text-center rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2 shadow-sm">
+              <CheckSquare className="h-8 w-8 text-slate-300 dark:text-slate-600 mx-auto" />
+              <p className="text-xs font-semibold text-slate-700 dark:text-slate-300">
+                No submissions requiring faculty evaluation
+              </p>
+              <p className="text-[11px] text-slate-400">
+                All student submissions for your courses have been evaluated or no submissions have been received in the database.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              {pendingSubmissions.map((item) => (
+                <div
+                  key={item.id}
+                  className="p-3.5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 shadow-sm hover:border-amber-300 dark:hover:border-amber-700 transition-colors"
                 >
-                  Grade Submission
-                </Button>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-[10px] font-bold bg-amber-50 dark:bg-amber-950 text-amber-800 dark:text-amber-300 px-1.5 py-0.2 rounded border border-amber-200 dark:border-amber-800">
+                        {item.courseId.toUpperCase()}
+                      </span>
+                      <span className="font-bold text-xs text-slate-800 dark:text-slate-100 truncate">
+                        {item.studentName}
+                      </span>
+                      <span className="text-[10px] text-slate-400 font-mono">
+                        {item.studentId}
+                      </span>
+                    </div>
+                    <p className="text-xs text-slate-600 dark:text-slate-300 truncate">
+                      {item.assignmentTitle}
+                    </p>
+                    <p className="text-[10px] text-slate-400 flex items-center gap-2">
+                      <span>Submitted: {item.submittedAt}</span>
+                      <span>&bull;</span>
+                      <span className="font-mono">{item.fileName}</span>
+                    </p>
+                  </div>
+
+                  <Button
+                    size="sm"
+                    className="bg-amber-600 hover:bg-amber-700 text-white text-xs h-8 shrink-0 gap-1"
+                    onClick={() => handleSelectCourse(item.courseId, '/teacher/grading')}
+                  >
+                    <span>Evaluate</span>
+                    <ArrowRight className="h-3 w-3" />
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Right Col: Academic Calendar & Milestones */}
+        <div className="space-y-3">
+          <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <Calendar className="h-4 w-4 text-blue-600" />
+            <span>Academic Term Deadlines</span>
+          </h2>
+
+          {upcomingDeadlines.length === 0 ? (
+            <div className="p-6 text-center rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-2 text-xs shadow-sm">
+              <Calendar className="h-7 w-7 text-slate-300 dark:text-slate-600 mx-auto" />
+              <p className="font-semibold text-slate-700 dark:text-slate-300">No scheduled term deadlines</p>
+              <p className="text-[11px] text-slate-400">Institutional milestones and exam deadlines from the academic calendar will appear here.</p>
+            </div>
+          ) : (
+            <div className="p-4 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-3.5 text-xs shadow-sm">
+              {upcomingDeadlines.map((dl: any, idx: number) => (
+                <div key={dl.id || idx} className="flex items-start gap-2.5 pb-2.5 border-b border-slate-100 dark:border-slate-800 last:border-b-0 last:pb-0">
+                  <div className="h-7 w-7 rounded-lg bg-blue-50 dark:bg-blue-950 text-blue-600 flex items-center justify-center shrink-0 font-bold text-[10px]">
+                    D{idx + 1}
+                  </div>
+                  <div>
+                    <p className="font-bold text-slate-900 dark:text-white">{dl.title}</p>
+                    <p className="text-[11px] text-slate-500">{dl.dueDate || dl.due_date || 'Upcoming'}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
     </div>
   );
 };

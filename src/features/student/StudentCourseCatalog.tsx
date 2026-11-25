@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Building2,
@@ -16,12 +16,15 @@ import {
   Calendar,
   Layers,
   RotateCcw,
+  Trash2,
 } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { academicService, DepartmentRecord, ProgramRecord } from '@/services/academicService';
+import { useCurriculum } from '@/context/CurriculumContext';
 
 // 1. Relational Academic Hierarchy Data Types (LMD: Licence L1-L3, Master M1-M2, Semesters S1-S2)
 export type AcademicYear = 'L1' | 'L2' | 'L3' | 'M1' | 'M2';
@@ -66,425 +69,94 @@ export interface Department {
   programs: Program[];
 }
 
-export const academicDepartments: Department[] = [
-  {
-    id: 'dept-cs',
-    name: 'Department of Computer Science',
-    code: 'CS',
-    faculty: 'Faculty of Engineering & Technology',
-    description: 'Foundational computing, software systems, algorithms, and artificial intelligence.',
-    programs: [
-      {
-        id: 'prog-licence-cs',
-        name: 'Licence in Computer Science (Bachelor)',
-        degreeType: 'Licence',
-        availableYears: ['L1', 'L2', 'L3'],
-        specialties: [
-          {
-            id: 'spec-general-cs',
-            name: 'Computer Science & Software Foundations',
-            code: 'L-INFO',
-            description: 'Core programming, data structures, algorithms, discrete mathematics, and database architecture.',
-            courses: [
-              // L1 - S1
-              {
-                id: 'cs100',
-                code: 'CS 100',
-                title: 'Introduction to Algorithms & Computing',
-                year: 'L1',
-                semester: 'S1',
-                credits: 4.0,
-                term: 'Fall 2025',
-                instructor: 'Prof. Alan Turing',
-                description: 'Algorithmic thinking, flowcharting, pseudocode, variables, and control flow in Python.',
-                isEnrolled: false,
-                requiresKey: false,
-              },
-              {
-                id: 'math101',
-                code: 'MATH 101',
-                title: 'Calculus & Mathematical Analysis I',
-                year: 'L1',
-                semester: 'S1',
-                credits: 4.0,
-                term: 'Fall 2025',
-                instructor: 'Dr. Katherine Johnson',
-                description: 'Functions of a single variable, limits, differentiation, and integration fundamentals.',
-                isEnrolled: false,
-                requiresKey: false,
-              },
-              // L1 - S2
-              {
-                id: 'cs101',
-                code: 'CS 101',
-                title: 'Data Structures & Algorithms',
-                year: 'L1',
-                semester: 'S2',
-                credits: 4.0,
-                term: 'Spring 2026',
-                instructor: 'Prof. Sarah Jenkins',
-                description: 'Arrays, linked lists, stacks, queues, binary heaps, sorting and search complexities.',
-                isEnrolled: true,
-                requiresKey: false,
-              },
-              {
-                id: 'math102',
-                code: 'MATH 102',
-                title: 'Linear Algebra & Analytic Geometry',
-                year: 'L1',
-                semester: 'S2',
-                credits: 3.5,
-                term: 'Spring 2026',
-                instructor: 'Dr. Carl Gauss',
-                description: 'Vector spaces, matrices, Gaussian elimination, determinants, and linear transformations.',
-                isEnrolled: false,
-                requiresKey: false,
-              },
-              // L2 - S1
-              {
-                id: 'cs201',
-                code: 'CS 201',
-                title: 'Object-Oriented Programming (Java)',
-                year: 'L2',
-                semester: 'S1',
-                credits: 4.0,
-                term: 'Fall 2025',
-                instructor: 'Dr. James Gosling',
-                description: 'Encapsulation, inheritance, polymorphism, abstract classes, interfaces, and exceptions.',
-                isEnrolled: false,
-                requiresKey: false,
-              },
-              {
-                id: 'cs205',
-                code: 'CS 205',
-                title: 'Computer Architecture & Assembly',
-                year: 'L2',
-                semester: 'S1',
-                credits: 3.5,
-                term: 'Fall 2025',
-                instructor: 'Prof. John von Neumann',
-                description: 'Von Neumann architecture, register files, ALU design, RISC-V assembly, memory hierarchy.',
-                isEnrolled: false,
-                requiresKey: true,
-              },
-              // L2 - S2
-              {
-                id: 'cs210',
-                code: 'CS 210',
-                title: 'Operating Systems & System Programming',
-                year: 'L2',
-                semester: 'S2',
-                credits: 4.0,
-                term: 'Spring 2026',
-                instructor: 'Dr. Linus Torvalds',
-                description: 'Process scheduling, threads, virtual memory, paging, inter-process communication (IPC).',
-                isEnrolled: false,
-                requiresKey: false,
-              },
-              {
-                id: 'math201',
-                code: 'MATH 201',
-                title: 'Discrete Mathematics & Logic',
-                year: 'L2',
-                semester: 'S2',
-                credits: 3.0,
-                term: 'Spring 2026',
-                instructor: 'Dr. Elena Rostova',
-                description: 'Propositional and predicate logic, set theory, combinatorics, proof by induction.',
-                isEnrolled: true,
-                requiresKey: false,
-              },
-              // L3 - S1
-              {
-                id: 'swe201',
-                code: 'SWE 201',
-                title: 'Software Engineering & Architecture',
-                year: 'L3',
-                semester: 'S1',
-                credits: 3.0,
-                term: 'Fall 2025',
-                instructor: 'Dr. Marcus Thorne',
-                description: 'Software development lifecycle, UML modeling, design patterns, testing strategies, CI/CD.',
-                isEnrolled: true,
-                requiresKey: false,
-              },
-              {
-                id: 'cs301',
-                code: 'CS 301',
-                title: 'Web Technologies & RESTful Services',
-                year: 'L3',
-                semester: 'S1',
-                credits: 3.5,
-                term: 'Fall 2025',
-                instructor: 'Prof. Tim Berners-Lee',
-                description: 'HTTP protocol, DOM manipulation, asynchronous JavaScript, TypeScript, REST API architecture.',
-                isEnrolled: false,
-                requiresKey: false,
-              },
-              // L3 - S2
-              {
-                id: 'cs302',
-                code: 'CS 302',
-                title: 'Database Management Systems',
-                year: 'L3',
-                semester: 'S2',
-                credits: 4.0,
-                term: 'Spring 2026',
-                instructor: 'Dr. Robert Vance',
-                description: 'Relational algebra, SQL optimization, B+ trees, schema normalization (3NF/BCNF), transactions.',
-                isEnrolled: true,
-                requiresKey: false,
-              },
-              {
-                id: 'cs305',
-                code: 'CS 305',
-                title: 'Theory of Computation & Automata',
-                year: 'L3',
-                semester: 'S2',
-                credits: 3.5,
-                term: 'Spring 2026',
-                instructor: 'Dr. Noam Chomsky',
-                description: 'Finite state automata (DFA/NFA), regular languages, context-free grammars, Turing machines.',
-                isEnrolled: false,
-                requiresKey: true,
-              },
-            ],
-          },
-        ],
-      },
-      {
-        id: 'prog-master-cs',
-        name: 'Master in Computer Science (Graduate)',
-        degreeType: 'Master',
-        availableYears: ['M1', 'M2'],
-        specialties: [
-          {
-            id: 'spec-ai',
-            name: 'Artificial Intelligence & Data Systems',
-            code: 'M-AI',
-            description: 'Advanced machine learning, deep neural architectures, distributed cloud computing, and big data.',
-            courses: [
-              // M1 - S1
-              {
-                id: 'cs410',
-                code: 'CS 410',
-                title: 'Statistical Machine Learning & Probabilistic Models',
-                year: 'M1',
-                semester: 'S1',
-                credits: 4.0,
-                term: 'Fall 2025',
-                instructor: 'Prof. Daphne Koller',
-                description: 'Bayesian networks, Gaussian processes, SVMs, expectation-maximization, Markov models.',
-                isEnrolled: false,
-                requiresKey: false,
-              },
-              {
-                id: 'cs415',
-                code: 'CS 415',
-                title: 'Knowledge Representation & Graph Databases',
-                year: 'M1',
-                semester: 'S1',
-                credits: 3.5,
-                term: 'Fall 2025',
-                instructor: 'Dr. Peter Norvig',
-                description: 'Knowledge graphs, RDF/SPARQL, Neo4j, ontologies, and semantic reasoning systems.',
-                isEnrolled: false,
-                requiresKey: false,
-              },
-              // M1 - S2
-              {
-                id: 'cs405',
-                code: 'CS 405',
-                title: 'Distributed Cloud Architectures',
-                year: 'M1',
-                semester: 'S2',
-                credits: 4.0,
-                term: 'Spring 2026',
-                instructor: 'Dr. Marcus Thorne',
-                description: 'CAP theorem, microservices design, consensus protocols (Raft/Paxos), and cloud scalability.',
-                isEnrolled: false,
-                requiresKey: true,
-              },
-              {
-                id: 'cs420',
-                code: 'CS 420',
-                title: 'Deep Learning & Neural Networks',
-                year: 'M1',
-                semester: 'S2',
-                credits: 4.0,
-                term: 'Spring 2026',
-                instructor: 'Prof. David Chen',
-                description: 'Backpropagation, CNN architectures, transformer models, PyTorch production pipelines.',
-                isEnrolled: false,
-                requiresKey: false,
-              },
-              // M2 - S1
-              {
-                id: 'cs501',
-                code: 'CS 501',
-                title: 'Natural Language Processing & Large Language Models',
-                year: 'M2',
-                semester: 'S1',
-                credits: 4.0,
-                term: 'Fall 2025',
-                instructor: 'Dr. Geoffrey Hinton',
-                description: 'Self-attention, Transformer decoders, RLHF, prompt engineering, and agent reasoning.',
-                isEnrolled: false,
-                requiresKey: true,
-              },
-              {
-                id: 'cs505',
-                code: 'CS 505',
-                title: 'Reinforcement Learning & Decision Making',
-                year: 'M2',
-                semester: 'S1',
-                credits: 4.0,
-                term: 'Fall 2025',
-                instructor: 'Prof. Richard Sutton',
-                description: 'MDPs, Q-learning, policy gradients, actor-critic methods, multi-agent games.',
-                isEnrolled: false,
-                requiresKey: true,
-              },
-              // M2 - S2
-              {
-                id: 'cs590',
-                code: 'CS 590',
-                title: 'Master Research Thesis & Defense',
-                year: 'M2',
-                semester: 'S2',
-                credits: 12.0,
-                term: 'Spring 2026',
-                instructor: 'Academic Thesis Jury',
-                description: 'Independent research investigation culminating in a formal Master thesis dissertation.',
-                isEnrolled: false,
-                requiresKey: true,
-              },
-            ],
-          },
-          {
-            id: 'spec-cyber',
-            name: 'Cybersecurity & Systems Protection',
-            code: 'M-SEC',
-            description: 'Cryptographic systems, network security protocols, vulnerability analysis, and security auditing.',
-            courses: [
-              // M1 - S1
-              {
-                id: 'sec310',
-                code: 'SEC 310',
-                title: 'Applied Cryptography & PKI Infrastructure',
-                year: 'M1',
-                semester: 'S1',
-                credits: 4.0,
-                term: 'Fall 2025',
-                instructor: 'Dr. Bruce Schneier',
-                description: 'Symmetric & asymmetric ciphers, RSA, elliptic curve crypto, hash functions, TLS/SSL certificates.',
-                isEnrolled: false,
-                requiresKey: false,
-              },
-              // M1 - S2
-              {
-                id: 'sec320',
-                code: 'SEC 320',
-                title: 'Network Penetration Testing & Threat Hunting',
-                year: 'M1',
-                semester: 'S2',
-                credits: 4.0,
-                term: 'Spring 2026',
-                instructor: 'Prof. Kevin Mitnick',
-                description: 'Reconnaissance, vulnerability scanning, exploitation techniques, and defensive hardening.',
-                isEnrolled: false,
-                requiresKey: true,
-              },
-              // M2 - S1
-              {
-                id: 'sec401',
-                code: 'SEC 401',
-                title: 'Malware Reverse Engineering & Binary Exploitation',
-                year: 'M2',
-                semester: 'S1',
-                credits: 4.0,
-                term: 'Fall 2025',
-                instructor: 'Dr. Dan Kaminsky',
-                description: 'Disassembly with Ghidra, memory corruption, ROP chains, and sandboxed dynamic analysis.',
-                isEnrolled: false,
-                requiresKey: true,
-              },
-              // M2 - S2
-              {
-                id: 'sec490',
-                code: 'SEC 490',
-                title: 'Master Cyber Defense Capstone & Defense',
-                year: 'M2',
-                semester: 'S2',
-                credits: 12.0,
-                term: 'Spring 2026',
-                instructor: 'Cyber Audit Committee',
-                description: 'Full-scale enterprise infrastructure penetration test and red/blue team security audit.',
-                isEnrolled: false,
-                requiresKey: true,
-              },
-            ],
-          },
-        ],
-      },
-    ],
-  },
-  {
-    id: 'dept-ece',
-    name: 'Department of Electrical & Computer Engineering',
-    code: 'ECE',
-    faculty: 'Faculty of Engineering & Technology',
-    description: 'Embedded systems, digital signal processing, and computer hardware architecture.',
-    programs: [
-      {
-        id: 'prog-licence-ee',
-        name: 'Licence in Electrical & Embedded Systems',
-        degreeType: 'Licence',
-        availableYears: ['L1', 'L2', 'L3'],
-        specialties: [
-          {
-            id: 'spec-embedded',
-            name: 'Embedded Systems & Real-Time IoT',
-            code: 'L-EMB',
-            description: 'Microcontroller hardware, digital circuit design, sensors, and real-time operating systems.',
-            courses: [
-              // L2 - S2
-              {
-                id: 'ece210',
-                code: 'ECE 210',
-                title: 'Digital Logic Design & Verilog HDL',
-                year: 'L2',
-                semester: 'S2',
-                credits: 4.0,
-                term: 'Spring 2026',
-                instructor: 'Dr. Kenneth Cole',
-                description: 'Combinational and sequential logic, flip-flops, finite state machines, FPGA prototyping.',
-                isEnrolled: false,
-                requiresKey: false,
-              },
-              // L3 - S1
-              {
-                id: 'ece340',
-                code: 'ECE 340',
-                title: 'Microcontroller Systems & Real-Time OS',
-                year: 'L3',
-                semester: 'S1',
-                credits: 3.5,
-                term: 'Fall 2025',
-                instructor: 'Prof. Diana Price',
-                description: 'ARM Cortex-M architectures, hardware interrupts, FreeRTOS scheduling, and sensor interfaces.',
-                isEnrolled: false,
-                requiresKey: true,
-              },
-            ],
-          },
-        ],
-      },
-    ],
-  },
-];
-
 export const StudentCourseCatalog: React.FC = () => {
+  const [departmentsList, setDepartmentsList] = useState<DepartmentRecord[]>([]);
+  const [programsList, setProgramsList] = useState<ProgramRecord[]>([]);
+  const { allCourses, isEnrolled, enrollCourse, unenrollCourse } = useCurriculum();
+
+  useEffect(() => {
+    loadAcademicData();
+  }, []);
+
+  const loadAcademicData = async () => {
+    const [depts, progs] = await Promise.all([
+      academicService.getDepartmentsList(),
+      academicService.getProgramsList(),
+    ]);
+    setDepartmentsList(depts);
+    setProgramsList(progs);
+  };
+
+  // Build dynamic academic hierarchy from DB/localStorage and CurriculumContext
+  const academicDepartments: Department[] = departmentsList.map((d) => {
+    const matchingProgs = programsList.filter(
+      (p) => p.departmentId === d.id || p.departmentName.toLowerCase() === d.name.toLowerCase()
+    );
+
+    const progsToUse =
+      matchingProgs.length > 0
+        ? matchingProgs
+        : [
+            {
+              id: `prog-${d.code.toLowerCase()}`,
+              name: `${d.name} General Program`,
+              code: d.code,
+              departmentId: d.id,
+              departmentName: d.name,
+              degreeType: 'licence' as const,
+              durationYears: 3,
+              totalCredits: 180,
+              specialtiesCount: 1,
+            },
+          ];
+
+    return {
+      id: d.id,
+      name: d.name,
+      code: d.code,
+      faculty: d.facultyName || 'Faculty of Engineering',
+      description: `Official programs, research modules, and curriculum under ${d.name}.`,
+      programs: progsToUse.map((p) => {
+        const isMaster = p.degreeType === 'master';
+        const degreeType: 'Licence' | 'Master' = isMaster ? 'Master' : 'Licence';
+        const availableYears: AcademicYear[] = isMaster ? ['M1', 'M2'] : ['L1', 'L2', 'L3'];
+
+        const deptCourses = allCourses.filter(
+          (c) =>
+            c.department.toLowerCase() === d.name.toLowerCase() ||
+            c.code.toLowerCase().startsWith(d.code.toLowerCase())
+        );
+
+        return {
+          id: p.id,
+          name: p.name,
+          degreeType,
+          availableYears,
+          specialties: [
+            {
+              id: `spec-${p.code.toLowerCase()}`,
+              name: p.name,
+              code: p.code,
+              description: `Accredited LMD degree track in ${p.name}.`,
+              courses: deptCourses.map((c) => ({
+                id: c.id,
+                code: c.code,
+                title: c.title,
+                year: c.year,
+                semester: c.semester,
+                credits: c.credits,
+                term: c.term,
+                instructor: c.instructor,
+                description: c.description,
+                isEnrolled: isEnrolled(c.id),
+                requiresKey: c.requiresKey,
+              })),
+            },
+          ],
+        };
+      }),
+    };
+  });
   // Navigation Hierarchy States:
   // Step 1: Department
   // Step 2: Course of Study / Program (Licence vs Master)
@@ -503,7 +175,6 @@ export const StudentCourseCatalog: React.FC = () => {
   const [enrolmentKeyInput, setEnrolmentKeyInput] = useState('');
   const [enrolmentSuccess, setEnrolmentSuccess] = useState(false);
   const [enrolmentError, setEnrolmentError] = useState<string | null>(null);
-  const [enrolledCourseIds, setEnrolledCourseIds] = useState<Set<string>>(new Set(['cs302', 'cs101', 'swe201', 'math201']));
 
   const resetToRoot = () => {
     setSelectedDept(null);
@@ -513,7 +184,7 @@ export const StudentCourseCatalog: React.FC = () => {
     setSelectedSemester(null);
   };
 
-  const handleEnroll = () => {
+  const handleEnroll = async () => {
     if (!enrollModalCourse) return;
 
     if (enrollModalCourse.requiresKey && !enrolmentKeyInput.trim()) {
@@ -521,23 +192,50 @@ export const StudentCourseCatalog: React.FC = () => {
       return;
     }
 
+    const res = await enrollCourse(enrollModalCourse.id, enrolmentKeyInput);
+    if (!res.success) {
+      setEnrolmentError(res.message);
+      return;
+    }
+
     setEnrolmentError(null);
-    setEnrolledCourseIds((prev) => new Set([...prev, enrollModalCourse.id]));
     setEnrolmentSuccess(true);
 
     setTimeout(() => {
       setEnrolmentSuccess(false);
       setEnrollModalCourse(null);
       setEnrolmentKeyInput('');
-    }, 1500);
+    }, 1200);
   };
 
-  // Filter courses by selected specialty, year, and semester
-  const availableCourses = selectedSpecialty?.courses.filter((c) => {
-    if (selectedYear && c.year !== selectedYear) return false;
-    if (selectedSemester && c.semester !== selectedSemester) return false;
-    return true;
-  }) || [];
+  // Dynamically resolve courses matching current selection directly from live allCourses
+  const currentDeptCourses = selectedDept
+    ? allCourses.filter(
+        (c) =>
+          c.department.toLowerCase() === selectedDept.name.toLowerCase() ||
+          c.code.toLowerCase().startsWith(selectedDept.code.toLowerCase())
+      )
+    : [];
+
+  const availableCourses = currentDeptCourses
+    .filter((c) => {
+      if (selectedYear && c.year !== selectedYear) return false;
+      if (selectedSemester && c.semester !== selectedSemester) return false;
+      return true;
+    })
+    .map((c) => ({
+      id: c.id,
+      code: c.code,
+      title: c.title,
+      year: c.year,
+      semester: c.semester,
+      credits: c.credits,
+      term: c.term,
+      instructor: c.instructor,
+      description: c.description,
+      isEnrolled: isEnrolled(c.id),
+      requiresKey: c.requiresKey,
+    }));
 
   return (
     <div className="space-y-6">
@@ -794,7 +492,7 @@ export const StudentCourseCatalog: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             {selectedProgram.availableYears.map((year) => {
-              const yearCourses = selectedSpecialty.courses.filter((c) => c.year === year);
+              const yearCourses = currentDeptCourses.filter((c) => c.year === year);
               const label =
                 year === 'L1'
                   ? 'Licence 1st Year (L1)'
@@ -871,7 +569,7 @@ export const StudentCourseCatalog: React.FC = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-2xl">
             {(['S1', 'S2'] as AcademicSemester[]).map((sem) => {
-              const semCourses = selectedSpecialty.courses.filter(
+              const semCourses = currentDeptCourses.filter(
                 (c) => c.year === selectedYear && c.semester === sem
               );
               const totalCredits = semCourses.reduce((sum, c) => sum + c.credits, 0);
@@ -968,7 +666,7 @@ export const StudentCourseCatalog: React.FC = () => {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {availableCourses.map((course) => {
-                const isCurrentlyEnrolled = enrolledCourseIds.has(course.id) || course.isEnrolled;
+                const isCurrentlyEnrolled = isEnrolled(course.id);
 
                 return (
                   <Card key={course.id} className="border-slate-200 dark:border-slate-800 flex flex-col justify-between">
@@ -1014,21 +712,40 @@ export const StudentCourseCatalog: React.FC = () => {
                       {course.description}
                     </CardContent>
 
-                    <CardFooter className="pt-2 border-t flex justify-end">
+                    <CardFooter className="pt-2 border-t flex items-center justify-between">
                       {isCurrentlyEnrolled ? (
-                        <Button asChild size="sm" variant="outline" className="text-xs">
-                          <Link to={`/student/learn/${course.id}`}>Access Course Content</Link>
-                        </Button>
+                        <>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => unenrollCourse(course.id)}
+                            className="text-xs h-8 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 gap-1 px-2"
+                            title="Unenroll from this course"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            <span>Unenroll</span>
+                          </Button>
+                          <Button asChild size="sm" variant="outline" className="text-xs">
+                            <Link to={`/student/learn/${course.id}`}>Access Course Content</Link>
+                          </Button>
+                        </>
                       ) : (
-                        <Button
-                          size="sm"
-                          variant="default"
-                          onClick={() => setEnrollModalCourse(course)}
-                          className="text-xs gap-1.5 bg-blue-600 hover:bg-blue-700 text-white"
-                        >
-                          <span>Enrol in this Course</span>
-                          <ArrowRight className="h-3.5 w-3.5" />
-                        </Button>
+                        <div className="w-full flex justify-end">
+                          <Button
+                            size="sm"
+                            variant="default"
+                            onClick={() => {
+                              setEnrolmentError(null);
+                              setEnrolmentSuccess(false);
+                              setEnrolmentKeyInput('');
+                              setEnrollModalCourse(course);
+                            }}
+                            className="text-xs gap-1.5 bg-blue-600 hover:bg-blue-700 text-white"
+                          >
+                            <span>Enrol in this Course</span>
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
                       )}
                     </CardFooter>
                   </Card>
